@@ -110,9 +110,9 @@ El proyecto utiliza GitHub Actions para automatizar las comprobaciones sobre los
 
 El pipeline se organiza en tres etapas:
 
-1. **Lint:** análisis estático y comprobación del formato.
-2. **Test:** ejecución de las pruebas unitarias.
-3. **Build:** compilación del frontend y del backend.
+1. **Lint:** ESLint, Prettier y comprobación de tipos con TypeScript.
+2. **Test:** pruebas unitarias con Jest y pruebas HTTP con Supertest.
+3. **Build:** compilación y publicación de artefactos.
 
 La configuración del pipeline se encuentra en `.github/workflows/ci.yml`.
 
