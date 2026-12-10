@@ -19,7 +19,7 @@
     "typecheck": "tsc --noEmit",
     "quality": "npm run format:check && npm run lint:ci && npm run typecheck && npm run test:cov",
     "test": "jest",
-    "test:ci": "jest --ci --runInBand --json --outputFile=test-results.json",
+    "test:ci": "jest --ci --runInBand --coverage --json --outputFile=test-results.json",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
