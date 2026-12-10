@@ -11,9 +11,7 @@ describe('OperacionesController', () => {
       providers: [OperacionesService],
     }).compile();
 
-    operacionesController = app.get<OperacionesController>(
-      OperacionesController,
-    );
+    operacionesController = app.get<OperacionesController>(OperacionesController);
   });
 
   describe('root', () => {
