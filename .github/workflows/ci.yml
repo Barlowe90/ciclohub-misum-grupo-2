@@ -35,16 +35,22 @@ jobs:
           npm --prefix backend ci
 
       - name: ESLint frontend
-        run: npm --prefix frontend/transportistas run lint
+        run: npm --prefix frontend/transportistas run lint:ci
 
       - name: Prettier frontend
         run: npm --prefix frontend/transportistas run format:check
 
       - name: ESLint backend
-        run: npm --prefix backend run lint
+        run: npm --prefix backend run lint:ci
 
       - name: Prettier backend
         run: npm --prefix backend run format:check
+
+      - name: TypeScript frontend
+        run: npm --prefix frontend/transportistas run typecheck
+
+      - name: TypeScript backend
+        run: npm --prefix backend run typecheck
 
   test:
     needs: lint
@@ -74,6 +80,14 @@ jobs:
       - name: Tests backend
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: npm --prefix backend run test:ci
+
+      - name: Supertest frontend
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: npm --prefix frontend/transportistas run test:e2e
+
+      - name: Supertest backend
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: npm --prefix backend run test:e2e
 
       - name: Publicar informes de tests
         if: always()
