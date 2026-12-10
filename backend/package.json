@@ -20,7 +20,11 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./apps/api-gateway/test/jest-e2e.json",
+    "test:e2e:gateway": "jest --config ./apps/api-gateway/test/jest-e2e.json",
+    "test:e2e:flota": "jest --config ./apps/flota/test/jest-e2e.json",
+    "test:e2e:usuarios": "jest --config ./apps/usuarios/test/jest-e2e.json",
+    "test:e2e:operaciones": "jest --config ./apps/operaciones/test/jest-e2e.json",
+    "test:e2e": "npm run test:e2e:gateway && npm run test:e2e:flota && npm run test:e2e:usuarios && npm run test:e2e:operaciones",
     "test:ci": "jest --ci --runInBand --json --outputFile=test-results.json",
     "typecheck": "tsc --noEmit",
     "quality": "npm run format:check && npm run lint:ci && npm run typecheck && npm run test:cov"
