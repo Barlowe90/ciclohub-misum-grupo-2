@@ -6,7 +6,13 @@ test-results.json
 .env
 .env.*
 !.env.example
+!.env.test.example
 
 .idea/
 .DS_Store
 *.log
+
+.stryker-tmp/
+reports/mutation/
+
+*.tsbuildinfo
