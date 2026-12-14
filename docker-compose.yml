@@ -4,6 +4,18 @@ x-backend: &backend
     context: ./backend
 
 services:
+  nginx:
+    image: nginx:stable-alpine
+    ports:
+      - "127.0.0.1:${NGINX_PORT:-8080}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+      transportistas:
+        condition: service_healthy
+
   api-gateway:
     <<: *backend
     ports:
