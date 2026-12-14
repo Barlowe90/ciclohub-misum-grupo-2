@@ -14,9 +14,9 @@ describe('OperacionesController', () => {
     operacionesController = app.get<OperacionesController>(OperacionesController);
   });
 
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(operacionesController.getHello()).toBe('Hello World!');
+  describe('health', () => {
+    it('should return UP status', () => {
+      expect(operacionesController.health()).toEqual({ status: 'UP' });
     });
   });
 });

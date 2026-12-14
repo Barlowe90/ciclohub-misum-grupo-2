@@ -14,9 +14,9 @@ describe('FlotaController', () => {
     flotaController = app.get<FlotaController>(FlotaController);
   });
 
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(flotaController.getHello()).toBe('Hello World!');
+  describe('health', () => {
+    it('should return UP status', () => {
+      expect(flotaController.health()).toEqual({ status: 'UP' });
     });
   });
 });

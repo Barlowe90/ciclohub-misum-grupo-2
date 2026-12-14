@@ -14,9 +14,9 @@ describe('UsuariosController', () => {
     usuariosController = app.get<UsuariosController>(UsuariosController);
   });
 
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(usuariosController.getHello()).toBe('Hello World!');
+  describe('health', () => {
+    it('should return UP status', () => {
+      expect(usuariosController.health()).toEqual({ status: 'UP' });
     });
   });
 });
