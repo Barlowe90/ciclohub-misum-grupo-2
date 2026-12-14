@@ -18,32 +18,24 @@ services:
 
   api-gateway:
     <<: *backend
-    ports:
-      - "127.0.0.1:${API_GATEWAY_PORT:-3000}:3000"
     environment:
       PORT: 3000
     command: ["node", "dist/apps/api-gateway/main.js"]
 
   usuarios:
     <<: *backend
-    ports:
-      - "127.0.0.1:${USUARIOS_PORT:-3001}:3001"
     environment:
       PORT: 3001
     command: ["node", "dist/apps/usuarios/main.js"]
 
   flota:
     <<: *backend
-    ports:
-      - "127.0.0.1:${FLOTA_PORT:-3002}:3002"
     environment:
       PORT: 3002
     command: ["node", "dist/apps/flota/main.js"]
 
   operaciones:
     <<: *backend
-    ports:
-      - "127.0.0.1:${OPERACIONES_PORT:-3003}:3003"
     environment:
       PORT: 3003
     command: ["node", "dist/apps/operaciones/main.js"]
