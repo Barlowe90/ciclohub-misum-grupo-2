@@ -35,55 +35,51 @@ npm --prefix backend ci
 npm --prefix frontend/transportistas ci
 ```
 
-## Ejecución en desarrollo
+## Ejecución con Docker
 
-### Backend
+### Requisitos
 
-Desde el directorio `backend/`, ejecutar cada aplicación en una terminal independiente.
+- Docker.
+- Docker Compose.
 
-- **API Gateway**
-
-```bash
-npm run start:dev -- api-gateway
-```
-
-- **Microservicio de usuarios**
+Antes de levantar el proyecto en Docker comprueba si lo tienes disponible con los siguientes comandos:
 
 ```bash
-npm run start:dev -- usuarios
+docker --version
+docker compose version
+docker run hello-world
 ```
 
-- **Microservicio de flota**
+### Configuración y arranque
+
+Desde la raíz del repositorio:
 
 ```bash
-npm run start:dev -- flota
+cp .env.example .env
+docker compose up --build -d
 ```
 
-- **Microservicio de operaciones**
+Docker Compose construye las imágenes del frontend y del backend y ejecuta los cinco componentes de CicloHub junto con Nginx como proxy inverso.
+
+### Acceso a la aplicación
+
+| Recurso                     | URL                                |
+| --------------------------- | ---------------------------------- |
+| Frontend                    | <http://localhost:8080/>           |
+| Healthcheck del frontend    | <http://localhost:8080/health>     |
+| Healthcheck del API Gateway | <http://localhost:8080/api/health> |
+
+El puerto de acceso puede modificarse mediante la variable `NGINX_PORT` del fichero `.env`.
+
+### Gestión de contenedores
 
 ```bash
-npm run start:dev -- operaciones
+# Consultar el estado de los servicios
+docker compose ps
+
+# Detener los servicios
+docker compose down
 ```
-
-### Frontend
-
-Desde el directorio `frontend/transportistas/`:
-
-```bash
-npm run start:dev
-```
-
-### Puertos
-
-| Aplicación     | Puerto | URL                     |
-| -------------- | -----: | ----------------------- |
-| API Gateway    |   3000 | <http://localhost:3000> |
-| Usuarios       |   3001 | <http://localhost:3001> |
-| Flota          |   3002 | <http://localhost:3002> |
-| Operaciones    |   3003 | <http://localhost:3003> |
-| Transportistas |   3004 | <http://localhost:3004> |
-
-Todavía no hay .env, cuando esté los puertos predeterminados pueden modificarse mediante la variable de entorno `PORT`.
 
 ## Scripts disponibles
 
