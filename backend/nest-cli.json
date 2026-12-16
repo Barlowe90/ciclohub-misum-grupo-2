@@ -45,6 +45,15 @@
       "compilerOptions": {
         "tsConfigPath": "apps/usuarios/tsconfig.app.json"
       }
+    },
+    "shared-kernel": {
+      "type": "library",
+      "root": "libs/shared-kernel",
+      "entryFile": "index",
+      "sourceRoot": "libs/shared-kernel/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/shared-kernel/tsconfig.lib.json"
+      }
     }
   }
 }

@@ -21,6 +21,13 @@
     "noImplicitAny": true,
     "strictBindCallApply": true,
     "noFallthroughCasesInSwitch": true,
-    "paths": {}
+    "paths": {
+      "@app/shared-kernel": [
+        "libs/shared-kernel/src"
+      ],
+      "@app/shared-kernel/*": [
+        "libs/shared-kernel/src/*"
+      ]
+    }
   }
 }
