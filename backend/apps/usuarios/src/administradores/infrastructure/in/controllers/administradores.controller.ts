@@ -18,16 +18,13 @@ interface IniciarSesionRequest {
   password?: unknown;
 }
 
-const esTextoNoVacio = (valor: unknown): valor is string =>
-  typeof valor === 'string' && valor.trim().length > 0;
-
 @Controller('administradores')
 export class AdministradoresController {
   constructor(private readonly iniciarSesion: IniciarSesionAdministradorUseCase) {}
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(@Body() body: IniciarSesionRequest): Promise<SesionAdministrador> {
+  async login(@Body() body: IniciarSesionRequest | undefined): Promise<SesionAdministrador> {
     const { email, password } = body ?? {};
     if (!esTextoNoVacio(email) || !esTextoNoVacio(password)) {
       throw new BadRequestException('El email y la contraseña son obligatorios');
@@ -43,3 +40,6 @@ export class AdministradoresController {
     }
   }
 }
+
+const esTextoNoVacio = (valor: unknown): valor is string =>
+  typeof valor === 'string' && valor.trim().length > 0;

@@ -22,12 +22,9 @@ export class TypeOrmAdministradorRepository extends AdministradorRepository {
 }
 
 const aDominio = (fila: AdministradorEntity): Administrador =>
-  Administrador.reconstruir({
+  new Administrador({
     id: fila.id,
     email: Email.crear(fila.email),
     nombre: fila.nombre,
     passwordHash: fila.passwordHash,
-    estado: fila.estado,
-    fechaAlta: fila.fechaAlta,
-    fechaBaja: fila.fechaBaja ?? undefined,
   });

@@ -21,34 +21,27 @@ export class IniciarSesionAdministradorUseCase {
   ) {}
 
   async ejecutar(command: IniciarSesionAdministradorCommand): Promise<SesionAdministrador> {
-    const administrador = await this.buscarActivo(command.email);
-    const credencialesValidas =
-      administrador !== null &&
-      (await this.passwordHasher.verificar(command.password, administrador.passwordHash));
-
-    if (!administrador || !credencialesValidas) {
+    const administrador = await this.buscarPorEmail(command.email);
+    if (
+      !administrador ||
+      !(await this.passwordHasher.verificar(command.password, administrador.passwordHash))
+    ) {
       throw new CredencialesInvalidasError();
     }
 
-    const accessToken = await this.tokenEmisor.emitir({
-      sub: administrador.id,
-      rol: ROL_ADMINISTRADOR,
-    });
-    return { accessToken };
+    return {
+      accessToken: await this.tokenEmisor.emitir({ sub: administrador.id, rol: ROL_ADMINISTRADOR }),
+    };
   }
 
-  private async buscarActivo(email: string): Promise<Administrador | null> {
-    let emailValido: Email;
+  private buscarPorEmail(email: string): Promise<Administrador | null> {
     try {
-      emailValido = Email.crear(email);
+      return this.administradores.buscarPorEmail(Email.crear(email));
     } catch (error) {
       if (error instanceof EmailInvalidoError) {
-        return null;
+        return Promise.resolve(null);
       }
       throw error;
     }
-
-    const administrador = await this.administradores.buscarPorEmail(emailValido);
-    return administrador?.estaActivo() ? administrador : null;
   }
 }
