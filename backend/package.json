@@ -7,14 +7,14 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build --all",
-    "format": "prettier --write \"apps/**/*.ts\"",
-    "format:check": "prettier --check \"apps/**/*.ts\"",
+    "format": "prettier --write \"{apps,libs}/**/*.ts\"",
+    "format:check": "prettier --check \"{apps,libs}/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/apps/api-gateway/main",
-    "lint": "eslint \"apps/**/*.ts\"",
-    "lint:fix": "eslint \"apps/**/*.ts\" --fix",
+    "lint": "eslint \"{apps,libs}/**/*.ts\"",
+    "lint:fix": "eslint \"{apps,libs}/**/*.ts\" --fix",
     "lint:ci": "npm run lint -- --max-warnings=0",
     "test": "jest",
     "test:watch": "jest --watch",
@@ -32,9 +32,13 @@
   "dependencies": {
     "@nestjs/common": "^11.0.1",
     "@nestjs/core": "^11.0.1",
+    "@nestjs/jwt": "^11.0.2",
     "@nestjs/platform-express": "^11.0.1",
+    "@nestjs/typeorm": "^11.0.3",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "typeorm": "^1.1.4"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
@@ -74,6 +78,7 @@
     },
     "collectCoverageFrom": [
       "apps/**/src/**/*.{ts,js}",
+      "libs/**/src/**/*.{ts,js}",
       "!**/*.spec.ts",
       "!**/*.d.ts"
     ],
@@ -85,7 +90,11 @@
     ],
     "testEnvironment": "node",
     "roots": [
-      "<rootDir>/apps/"
-    ]
+      "<rootDir>/apps/",
+      "<rootDir>/libs/"
+    ],
+    "moduleNameMapper": {
+      "^@app/shared-kernel(|/.*)$": "<rootDir>/libs/shared-kernel/src$1"
+    }
   }
 }
