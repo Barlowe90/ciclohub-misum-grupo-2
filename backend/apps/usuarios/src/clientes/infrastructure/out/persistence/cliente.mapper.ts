@@ -1,8 +1,7 @@
+import { EstadoUsuario } from '../../../../shared/domain/enums/estado-usuario';
 import { Email } from '../../../../shared/domain/value-objects/email';
 import { Cliente } from '../../../domain/aggregates/cliente';
-import { EstadoUsuario } from '../../../domain/enums/estado-usuario';
 import { Idioma } from '../../../domain/enums/idioma';
-import { FechaNacimiento } from '../../../domain/value-objects/fecha-nacimiento';
 import { Telefono } from '../../../domain/value-objects/telefono';
 import { ClienteEntity } from './cliente.entity';
 
@@ -15,10 +14,11 @@ export const ClienteMapper = {
       nombre: fila.nombre,
       apellidos: fila.apellidos,
       telefono: Telefono.crear(fila.telefono),
-      fechaNacimiento: FechaNacimiento.crear(new Date(`${fila.fechaNacimiento}T00:00:00Z`)),
+      fechaNacimiento: new Date(`${fila.fechaNacimiento}T00:00:00Z`),
       idioma: fila.idioma as Idioma,
       estado: fila.estado as EstadoUsuario,
       fechaAlta: fila.fechaAlta,
+      fechaBaja: fila.fechaBaja ?? undefined,
     });
   },
 
@@ -30,10 +30,11 @@ export const ClienteMapper = {
     fila.nombre = cliente.nombre;
     fila.apellidos = cliente.apellidos;
     fila.telefono = cliente.telefono.valor;
-    fila.fechaNacimiento = cliente.fechaNacimiento.valor.toISOString().slice(0, 10);
+    fila.fechaNacimiento = cliente.fechaNacimiento.toISOString().slice(0, 10);
     fila.idioma = cliente.idioma;
     fila.estado = cliente.estado;
     fila.fechaAlta = cliente.fechaAlta;
+    fila.fechaBaja = cliente.fechaBaja ?? null;
     return fila;
   },
 };

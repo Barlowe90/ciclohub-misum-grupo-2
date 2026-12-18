@@ -32,17 +32,20 @@ export class RegistrarClienteUseCase {
   async ejecutar(command: RegistrarClienteCommand): Promise<ClienteRegistradoRespuesta> {
     const ahora = this.reloj.ahora();
 
-    /** Inexistente, usado, revocado o caducado: mismo error para no dar pistas. */
+    /** Inexistente: mismo error que usado, revocado o caducado para no dar pistas. */
     const codigo = await this.codigos.buscarPorHash(this.hash.calcular(command.codigo));
-    if (!codigo?.puedeCanjearse(ahora)) {
+    if (!codigo) {
       throw new CodigoActivacionInvalidoError();
     }
 
-    /** El cliente pertenece al gestor que emitió el código. */
-    const cliente = Cliente.registrar(
+    /**
+     * Valida los datos, asocia el cliente al gestor del código y lo canjea en
+     * memoria. Nada se guarda hasta `registro.registrar`.
+     */
+    const cliente = Cliente.activarConCodigo(
+      codigo,
       {
         id: randomUUID(),
-        gestorId: codigo.gestorId,
         email: command.email,
         nombre: command.nombre,
         apellidos: command.apellidos,
@@ -57,7 +60,6 @@ export class RegistrarClienteUseCase {
       throw new EmailYaRegistradoError(cliente.email.valor);
     }
 
-    codigo.canjear(cliente.id, ahora);
     await this.registro.registrar(cliente, codigo);
 
     return { id: cliente.id, gestorId: cliente.gestorId, email: cliente.email.valor };

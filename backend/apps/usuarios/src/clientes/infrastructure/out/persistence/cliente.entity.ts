@@ -43,4 +43,7 @@ export class ClienteEntity {
 
   @Column({ name: 'fecha_alta', type: 'timestamptz' })
   fechaAlta!: Date;
+
+  @Column({ name: 'fecha_baja', type: 'timestamptz', nullable: true })
+  fechaBaja!: Date | null;
 }
