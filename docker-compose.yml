@@ -20,6 +20,7 @@ services:
     <<: *backend
     environment:
       PORT: 3000
+      USUARIOS_BASE_URL: http://usuarios:3001
     command: ["node", "dist/apps/api-gateway/main.js"]
 
   usuarios:
