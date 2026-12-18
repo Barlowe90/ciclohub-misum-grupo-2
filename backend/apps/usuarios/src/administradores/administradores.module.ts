@@ -10,6 +10,7 @@ import { AdministradorEntity } from './infrastructure/out/persistence/administra
 import { TypeOrmAdministradorRepository } from './infrastructure/out/persistence/typeorm-administrador.repository';
 import { JwtTokenEmisor } from './infrastructure/out/security/jwt-token-emisor';
 import { ScryptPasswordHasher } from './infrastructure/out/security/scrypt-password-hasher';
+import { AdministradorGuard } from './infrastructure/in/guards/administrador.guard';
 
 const DURACION_TOKEN_SEGUNDOS = 3600;
 
@@ -27,10 +28,12 @@ const DURACION_TOKEN_SEGUNDOS = 3600;
   ],
   controllers: [AdministradoresController],
   providers: [
+    AdministradorGuard,
     IniciarSesionAdministradorUseCase,
     { provide: AdministradorRepository, useClass: TypeOrmAdministradorRepository },
     { provide: PasswordHasher, useClass: ScryptPasswordHasher },
     { provide: TokenEmisor, useClass: JwtTokenEmisor },
   ],
+  exports: [AdministradorGuard],
 })
 export class AdministradoresModule {}
