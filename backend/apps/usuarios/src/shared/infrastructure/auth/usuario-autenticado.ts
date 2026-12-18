@@ -1,9 +1,7 @@
-export const Rol = {
-  ADMIN: 'ADMIN',
-  GESTOR: 'GESTOR',
-} as const;
-
-export type Rol = (typeof Rol)[keyof typeof Rol];
+export enum Rol {
+  ADMIN = 'ADMIN',
+  GESTOR = 'GESTOR',
+}
 
 /**
  * `sub` es el id de quien inicia sesión.
