@@ -6,7 +6,7 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "build": "nest build",
+    "build": "nest build && npm run build:css",
     "build:css": "sass --no-source-map --style=compressed src/styles/main.scss public/css/main.css && tailwindcss -i src/styles/tailwind.css -o public/css/styles.css --minify",
     "build:assets": "node -e \"require('fs').mkdirSync('public/vendor',{recursive:true});require('fs').copyFileSync('node_modules/chart.js/dist/chart.umd.js','public/vendor/chart.umd.js')\"",
     "watch:css": "concurrently -n sass,tailwind \"sass --watch --no-source-map src/styles/main.scss:public/css/main.css\" \"tailwindcss -i src/styles/tailwind.css -o public/css/styles.css --watch\"",

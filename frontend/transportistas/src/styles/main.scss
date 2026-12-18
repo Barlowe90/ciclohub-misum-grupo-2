@@ -1,0 +1,44 @@
+// Reglas propias compiladas con Sass (complementan a Tailwind/DaisyUI).
+@use "variables" as *;
+@use "mixins" as *;
+
+html {
+  scroll-behavior: smooth;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.5rem 1rem;
+  border-radius: $radius;
+  background: theme(--b1);
+  color: theme(--bc);
+
+  &:focus {
+    top: 1rem;
+  }
+}
+
+// Cabecera ---------------------------------------------------------------
+.site-header {
+  .navbar {
+    min-height: $header-height;
+  }
+}
+
+// Icono del boton de tema segun el tema activo.
+.theme-icon-light {
+  display: none;
+}
+
+[data-theme="ciclovis-dark"] {
+  .theme-icon-light {
+    display: block;
+  }
+
+  .theme-icon-dark {
+    display: none;
+  }
+}
