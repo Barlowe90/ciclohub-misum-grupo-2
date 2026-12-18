@@ -17,3 +17,9 @@ export class SuscripcionActivaExistenteError extends DomainError {
     super(`El gestor ${gestorId} ya tiene una suscripción activa; use cambiarPlan`);
   }
 }
+
+export class PlanInvalidoError extends DomainError {
+  constructor() {
+    super('El plan de suscripción debe ser BASICO o PREMIUM');
+  }
+}
