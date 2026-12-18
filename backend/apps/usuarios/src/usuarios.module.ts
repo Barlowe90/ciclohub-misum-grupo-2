@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AdministradoresModule } from './administradores/administradores.module';
 import { GestoresModule } from './gestores/gestores.module';
+import { CodigosActivacionModule } from './codigos-activacion/codigos-activacion.module';
 import { UsuariosController } from './usuarios.controller';
 import { UsuariosService } from './usuarios.service';
 
@@ -21,6 +22,7 @@ import { UsuariosService } from './usuarios.service';
     }),
     AdministradoresModule,
     GestoresModule,
+    CodigosActivacionModule,
   ],
   controllers: [UsuariosController],
   providers: [UsuariosService],
