@@ -1,0 +1,246 @@
+openapi: 3.0.3
+
+info:
+  title: CicloHub - API de gestores
+  version: 1.0.0
+  description: API para la activación de gestores de CicloHub.
+
+servers:
+  - url: http://localhost:8080/api
+    description: Entorno local
+
+tags:
+  - name: Gestores
+    description: Operaciones de gestión de gestores
+
+paths:
+  /gestores/activar:
+    post:
+      tags:
+        - Gestores
+      summary: Activar un gestor
+      operationId: activarGestor
+      description: |
+        Registra un gestor en estado ACTIVO y le asigna
+        una suscripción activa con el plan Básico o Premium.
+
+        Requiere autenticación mediante JWT y rol ADMIN.
+
+        Historia de usuario: SCRUM-28.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivarGestorRequest'
+            example:
+              nombre: Ayuntamiento de Murcia
+              cif: P3003000A
+              tipo: AYUNTAMIENTO
+              plan: BASICO
+              politicaUso:
+                limiteDiarioMin: 60
+                limiteSemanalMin: 180
+                maxReservaMin: 30
+
+      responses:
+        '201':
+          description: Gestor activado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GestorActivado'
+              examples:
+                basico:
+                  summary: Gestor con plan Básico
+                  value:
+                    id: 550e8400-e29b-41d4-a716-446655440000
+                    nombre: Ayuntamiento de Murcia
+                    cif: P3003000A
+                    estado: ACTIVO
+                    plan: BASICO
+                    limites:
+                      maxEstaciones: 10
+                      maxBicicletas: 100
+                      anclajesPorEstacion: 10
+
+                premium:
+                  summary: Gestor con plan Premium
+                  value:
+                    id: 550e8400-e29b-41d4-a716-446655440001
+                    nombre: Ayuntamiento de Cartagena
+                    cif: P3001600B
+                    estado: ACTIVO
+                    plan: PREMIUM
+                    limites: null
+
+        '400':
+          description: Datos de entrada o reglas de negocio inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '401':
+          description: Token ausente, inválido o caducado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '403':
+          description: El usuario no tiene permisos de administrador
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '409':
+          description: Ya existe un gestor con el CIF indicado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ActivarGestorRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - nombre
+        - cif
+        - tipo
+        - plan
+        - politicaUso
+      properties:
+        nombre:
+          type: string
+          maxLength: 150
+          pattern: '\S'
+          example: Ayuntamiento de Murcia
+
+        cif:
+          type: string
+          description: CIF único del organismo gestor. Se normaliza a mayúsculas.
+          pattern: '^\s*[A-Za-z][0-9]{7}[A-Za-z0-9]\s*$'
+          example: P3003000A
+
+        tipo:
+          type: string
+          enum:
+            - AYUNTAMIENTO
+            - ENTIDAD_URBANISTICA
+            - OTRO
+
+        plan:
+          $ref: '#/components/schemas/PlanSuscripcion'
+
+        politicaUso:
+          $ref: '#/components/schemas/PoliticaUso'
+
+    PlanSuscripcion:
+      type: string
+      enum:
+        - BASICO
+        - PREMIUM
+
+    PoliticaUso:
+      type: object
+      additionalProperties: false
+      required:
+        - limiteDiarioMin
+        - limiteSemanalMin
+        - maxReservaMin
+      properties:
+        limiteDiarioMin:
+          type: integer
+          minimum: 1
+          example: 60
+
+        limiteSemanalMin:
+          type: integer
+          minimum: 1
+          description: No puede ser inferior al límite diario.
+          example: 180
+
+        maxReservaMin:
+          type: integer
+          minimum: 1
+          example: 30
+
+    GestorActivado:
+      type: object
+      required:
+        - id
+        - nombre
+        - cif
+        - estado
+        - plan
+        - limites
+      properties:
+        id:
+          type: string
+          format: uuid
+
+        nombre:
+          type: string
+
+        cif:
+          type: string
+
+        estado:
+          type: string
+          enum:
+            - ACTIVO
+
+        plan:
+          $ref: '#/components/schemas/PlanSuscripcion'
+
+        limites:
+          type: object
+          nullable: true
+          description: Límites del plan Básico o null para Premium.
+          required:
+            - maxEstaciones
+            - maxBicicletas
+            - anclajesPorEstacion
+          properties:
+            maxEstaciones:
+              type: integer
+              example: 10
+
+            maxBicicletas:
+              type: integer
+              example: 100
+
+            anclajesPorEstacion:
+              type: integer
+              example: 10
+
+    ErrorResponse:
+      type: object
+      required:
+        - statusCode
+        - message
+      properties:
+        statusCode:
+          type: integer
+
+        message:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+
+        error:
+          type: string
