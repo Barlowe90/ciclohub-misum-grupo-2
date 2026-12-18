@@ -130,6 +130,14 @@ describe('Gestor', () => {
     gestor.suscripcion.cancelar(t(2));
     expect(() => gestor.suscripcion.expirar(t(3))).toThrow(TransicionInvalidaError);
   });
+
+  it('registrar un gestor con plan Premium sin límites', () => {
+    const gestor = Gestor.registrar(datos({ plan: PlanSuscripcion.PREMIUM }), t(1));
+
+    expect(gestor.estado).toBe(EstadoGestor.ACTIVO);
+    expect(gestor.suscripcion.plan).toBe(PlanSuscripcion.PREMIUM);
+    expect(gestor.suscripcion.estaActiva()).toBe(true);
+  });
 });
 
 describe('PoliticaUso (usuarios)', () => {
