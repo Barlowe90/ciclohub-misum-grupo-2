@@ -23,3 +23,9 @@ export class PlanInvalidoError extends DomainError {
     super('El plan de suscripción debe ser BASICO o PREMIUM');
   }
 }
+
+export class GestorYaRegistradoError extends DomainError {
+  constructor(cif: string) {
+    super(`Ya existe un gestor con el CIF ${cif}`);
+  }
+}
