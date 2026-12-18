@@ -57,10 +57,12 @@ describe('Activar gestor (e2e)', () => {
   afterAll(async () => {
     if (app) {
       try {
-        for (const gestor of gestoresCreados) {
-          await gestores.delete(gestor.id);
-          await suscripciones.delete(gestor.suscripcion.id);
-        }
+        await Promise.all(
+          gestoresCreados.map(async (gestor) => {
+            await gestores.delete(gestor.id);
+            await suscripciones.delete(gestor.suscripcion.id);
+          }),
+        );
       } finally {
         await app.close();
       }
