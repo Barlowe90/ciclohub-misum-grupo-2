@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { scrypt, timingSafeEqual } from 'node:crypto';
+import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { PasswordHasher } from '../../../application/ports/password-hasher.port';
 
 const scryptAsync = (password: string, sal: Buffer, longitud: number): Promise<Buffer> =>
@@ -22,4 +22,11 @@ export class ScryptPasswordHasher extends PasswordHasher {
     const calculada = await scryptAsync(password, Buffer.from(salHex, 'hex'), esperada.length);
     return timingSafeEqual(esperada, calculada);
   }
+}
+
+export async function generarHashScrypt(password: string): Promise<string> {
+  const sal = randomBytes(16);
+  const clave = await scryptAsync(password, sal, 64);
+
+  return `${sal.toString('hex')}:${clave.toString('hex')}`;
 }
