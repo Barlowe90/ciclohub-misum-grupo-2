@@ -1,0 +1,19 @@
+import { DomainError } from '@app/shared-kernel';
+
+export class CifInvalidoError extends DomainError {
+  constructor(cif: string) {
+    super(`El CIF ${cif} no tiene un formato válido`);
+  }
+}
+
+export class MismoPlanError extends DomainError {
+  constructor(plan: string) {
+    super(`El gestor ya tiene contratado el plan ${plan}`);
+  }
+}
+
+export class SuscripcionActivaExistenteError extends DomainError {
+  constructor(gestorId: string) {
+    super(`El gestor ${gestorId} ya tiene una suscripción activa; use cambiarPlan`);
+  }
+}
