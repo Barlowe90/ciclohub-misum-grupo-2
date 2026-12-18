@@ -56,6 +56,27 @@ jobs:
     needs: lint
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ciclohub
+          POSTGRES_PASSWORD: ciclohub
+          POSTGRES_DB: ciclohub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ciclohub"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DB_HOST: localhost
+      DB_USERNAME: ciclohub
+      DB_PASSWORD: ciclohub
+      DB_NAME: ciclohub
+      DB_SYNCHRONIZE: "true"
+      JWT_SECRET: secreto-solo-para-ci
     steps:
       - uses: actions/checkout@v4
 
