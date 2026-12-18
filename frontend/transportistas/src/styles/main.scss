@@ -28,6 +28,32 @@ html {
   }
 }
 
+.mobile-menu {
+  animation: slide-down 180ms ease-out;
+
+  .menu a,
+  .menu button {
+    color: theme(--pc);
+
+    &:hover,
+    &.active {
+      background: theme(--pc, 0.15);
+    }
+  }
+}
+
+@keyframes slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 // Icono del boton de tema segun el tema activo.
 .theme-icon-light {
   display: none;

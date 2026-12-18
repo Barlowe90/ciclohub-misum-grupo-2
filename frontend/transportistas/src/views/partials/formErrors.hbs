@@ -1,0 +1,8 @@
+{{#if errors.length}}
+  <div role="alert" class="alert alert-error text-sm">
+    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+    <ul class="list-inside">
+      {{#each errors}}<li>{{this}}</li>{{/each}}
+    </ul>
+  </div>
+{{/if}}
