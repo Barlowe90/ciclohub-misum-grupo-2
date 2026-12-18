@@ -34,6 +34,6 @@ const DURACION_TOKEN_SEGUNDOS = 3600;
     { provide: PasswordHasher, useClass: ScryptPasswordHasher },
     { provide: TokenEmisor, useClass: JwtTokenEmisor },
   ],
-  exports: [AdministradorGuard],
+  exports: [AdministradorGuard, JwtModule],
 })
 export class AdministradoresModule {}
