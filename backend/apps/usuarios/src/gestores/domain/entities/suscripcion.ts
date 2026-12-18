@@ -1,6 +1,7 @@
 import { Periodo, textoObligatorio, TransicionInvalidaError } from '@app/shared-kernel';
 import { EstadoSuscripcion } from '../enums/estado-suscripcion';
 import { PlanSuscripcion } from '../enums/plan-suscripcion';
+import { PlanInvalidoError } from '../errors/gestor.errors';
 
 export interface SuscripcionProps {
   id: string;
@@ -14,6 +15,10 @@ export class Suscripcion {
   private constructor(private props: SuscripcionProps) {}
 
   static iniciar(id: string, plan: PlanSuscripcion, ahora: Date): Suscripcion {
+    if (plan !== PlanSuscripcion.BASICO && plan !== PlanSuscripcion.PREMIUM) {
+      throw new PlanInvalidoError();
+    }
+
     return new Suscripcion({
       id: textoObligatorio(id, 'suscripcionId'),
       plan,
