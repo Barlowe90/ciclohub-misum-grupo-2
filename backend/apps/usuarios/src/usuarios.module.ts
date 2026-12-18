@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AdministradoresModule } from './administradores/administradores.module';
 import { UsuariosController } from './usuarios.controller';
 import { UsuariosService } from './usuarios.service';
+import { GestoresModule } from './gestores/gestores.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { UsuariosService } from './usuarios.service';
       }),
     }),
     AdministradoresModule,
+    GestoresModule,
   ],
   controllers: [UsuariosController],
   providers: [UsuariosService],
