@@ -46,7 +46,10 @@ describe('Activar gestor (e2e)', () => {
     gestores = dataSource.getRepository(GestorEntity);
     suscripciones = dataSource.getRepository(SuscripcionEntity);
 
-    const jwtService = modulo.get(JwtService);
+    const jwtService = new JwtService({
+      secret: process.env.JWT_SECRET,
+      signOptions: { expiresIn: 3600 },
+    });
 
     token = await jwtService.signAsync({
       sub: 'administrador-test',

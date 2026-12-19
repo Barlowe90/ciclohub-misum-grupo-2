@@ -34,6 +34,10 @@ services:
       DB_NAME: ${POSTGRES_DB}
       DB_SYNCHRONIZE: "true"
       JWT_SECRET: ${JWT_SECRET}
+      ADMIN_SEED_ENABLED: ${ADMIN_SEED_ENABLED:-false}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_NOMBRE: ${ADMIN_NOMBRE:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     command: ["node", "dist/apps/usuarios/main.js"]
     depends_on:
       postgres:

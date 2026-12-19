@@ -8,6 +8,6 @@ export class DatoObligatorioError extends DomainError {
 
 export class TransicionInvalidaError extends DomainError {
   constructor(entidad: string, estado: string, operacion: string) {
-    super(`No se puede ${operacion} ${entidad} en estado ${estado}`);
+    super(`${entidad}: no se puede ${operacion} en estado ${estado}`);
   }
 }

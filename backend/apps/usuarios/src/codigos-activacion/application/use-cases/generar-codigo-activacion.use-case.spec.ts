@@ -1,0 +1,156 @@
+import { PlanSuscripcion } from '../../../gestores/domain/enums/plan-suscripcion';
+import { TipoGestor } from '../../../gestores/domain/enums/tipo-gestor';
+import { PoliticaUso } from '../../../gestores/domain/value-objects/politica-uso';
+import { Gestor } from '../../../gestores/domain/aggregates/gestor';
+import { EstadoGestor } from '../../../gestores/domain/enums/estado-gestor';
+import { CodigoActivacion } from '../../domain/aggregates/codigo-activacion';
+import { EstadoCodigo } from '../../domain/enums/estado-codigo';
+import {
+  CodigoNoUnicoError,
+  GestorNoActivoError,
+  GestorNoEncontradoError,
+} from '../../domain/errors/codigo-activacion.errors';
+import {
+  DIAS_VALIDEZ_CODIGO,
+  GenerarCodigoActivacionUseCase,
+  MAX_INTENTOS_CODIGO_UNICO,
+} from './generar-codigo-activacion.use-case';
+
+const AHORA = new Date('2026-12-17T10:00:00Z');
+const GESTOR_ID = 'gestor-1';
+const CODIGO = 'ABCD-EFGH-JKMN';
+const OTRO_CODIGO = 'PQRS-TVWX-YZ23';
+
+const gestorCon = (estado: EstadoGestor): Gestor => {
+  const gestor = Gestor.registrar(
+    {
+      id: GESTOR_ID,
+      nombre: 'Ayuntamiento de Murcia',
+      cif: 'P3003000A',
+      tipo: TipoGestor.AYUNTAMIENTO,
+      plan: PlanSuscripcion.BASICO,
+      suscripcionId: 'suscripcion-1',
+      politicaUso: PoliticaUso.crear({
+        limiteDiarioMin: 60,
+        limiteSemanalMin: 180,
+        maxReservaMin: 30,
+      }),
+    },
+    AHORA,
+  );
+  if (estado === EstadoGestor.SUSPENDIDO) {
+    gestor.suspender(AHORA);
+  }
+  if (estado === EstadoGestor.BAJA) {
+    gestor.darDeBaja(AHORA);
+  }
+  return gestor;
+};
+
+const codigoExistente = (): CodigoActivacion =>
+  CodigoActivacion.emitir(
+    { id: 'existente', gestorId: GESTOR_ID, codigoHash: 'hash-existente', validoHasta: AHORA },
+    AHORA,
+  );
+
+describe('GenerarCodigoActivacionUseCase', () => {
+  let buscarPorId: jest.Mock;
+  let buscarPorHash: jest.Mock;
+  let guardar: jest.Mock;
+  let generar: jest.Mock;
+  let calcular: jest.Mock;
+  let casoDeUso: GenerarCodigoActivacionUseCase;
+
+  beforeEach(() => {
+    buscarPorId = jest.fn().mockResolvedValue(gestorCon(EstadoGestor.ACTIVO));
+    buscarPorHash = jest.fn().mockResolvedValue(null);
+    guardar = jest.fn().mockResolvedValue(undefined);
+    generar = jest.fn().mockReturnValueOnce(CODIGO).mockReturnValueOnce(OTRO_CODIGO);
+    calcular = jest.fn((codigo: string) => `hash(${codigo})`);
+    casoDeUso = new GenerarCodigoActivacionUseCase(
+      { buscarPorId, buscarPorCif: jest.fn(), guardar: jest.fn() },
+      { buscarPorId: jest.fn(), buscarPorHash, guardar },
+      { generar },
+      { calcular },
+      { ahora: () => new Date(AHORA) },
+    );
+  });
+
+  /** El código que recibió el repositorio en la primera llamada a guardar. */
+  const codigoGuardado = (): CodigoActivacion => (guardar.mock.calls[0] as [CodigoActivacion])[0];
+
+  describe('generación válida', () => {
+    it('devuelve el código sin hash, su id y su fecha de caducidad', async () => {
+      const resultado = await casoDeUso.ejecutar({ gestorId: GESTOR_ID });
+
+      expect(resultado.codigo).toBe(CODIGO);
+      expect(resultado.id).toMatch(/^[0-9a-f-]{36}$/);
+      expect(resultado.validoHasta).toEqual(
+        new Date(AHORA.getTime() + DIAS_VALIDEZ_CODIGO * 24 * 60 * 60 * 1000),
+      );
+    });
+
+    it('guarda el código emitido, asociado al gestor que lo pide', async () => {
+      const resultado = await casoDeUso.ejecutar({ gestorId: GESTOR_ID });
+
+      expect(buscarPorId).toHaveBeenCalledWith(GESTOR_ID);
+      expect(guardar).toHaveBeenCalledTimes(1);
+      const guardado = codigoGuardado();
+      expect(guardado.id).toBe(resultado.id);
+      expect(guardado.gestorId).toBe(GESTOR_ID);
+      expect(guardado.estado).toBe(EstadoCodigo.EMITIDO);
+      expect(guardado.validez.inicio).toEqual(AHORA);
+      expect(guardado.validez.fin).toEqual(resultado.validoHasta);
+    });
+
+    it('guarda solo el hash del código a partir del cálculo con el código', async () => {
+      await casoDeUso.ejecutar({ gestorId: GESTOR_ID });
+
+      expect(calcular).toHaveBeenCalledWith(CODIGO);
+      expect(codigoGuardado().codigoHash).toBe(`hash(${CODIGO})`);
+    });
+
+    it('genera otro código si el primero ya existe, para que sea único', async () => {
+      buscarPorHash.mockResolvedValueOnce(codigoExistente());
+
+      const resultado = await casoDeUso.ejecutar({ gestorId: GESTOR_ID });
+
+      expect(resultado.codigo).toBe(OTRO_CODIGO);
+      expect(buscarPorHash).toHaveBeenNthCalledWith(1, `hash(${CODIGO})`);
+      expect(buscarPorHash).toHaveBeenNthCalledWith(2, `hash(${OTRO_CODIGO})`);
+      // Se guarda el segundo código
+      expect(codigoGuardado().codigoHash).toBe(`hash(${OTRO_CODIGO})`);
+    });
+
+    it(`se rinde tras ${MAX_INTENTOS_CODIGO_UNICO} intentos sin un código libre`, async () => {
+      generar.mockReturnValue(CODIGO);
+      buscarPorHash.mockResolvedValue(codigoExistente());
+
+      await expect(casoDeUso.ejecutar({ gestorId: GESTOR_ID })).rejects.toThrow(CodigoNoUnicoError);
+      expect(buscarPorHash).toHaveBeenCalledTimes(MAX_INTENTOS_CODIGO_UNICO);
+      expect(guardar).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('gestor no válido', () => {
+    it('rechaza a un gestor inactivo sin generar ningún código', async () => {
+      buscarPorId.mockResolvedValue(gestorCon(EstadoGestor.SUSPENDIDO));
+
+      await expect(casoDeUso.ejecutar({ gestorId: GESTOR_ID })).rejects.toThrow(
+        GestorNoActivoError,
+      );
+      expect(generar).not.toHaveBeenCalled();
+      expect(guardar).not.toHaveBeenCalled();
+    });
+
+    it('rechaza a un gestor que no existe sin generar ningún código', async () => {
+      buscarPorId.mockResolvedValue(null);
+
+      await expect(casoDeUso.ejecutar({ gestorId: 'no-existe' })).rejects.toThrow(
+        GestorNoEncontradoError,
+      );
+      expect(generar).not.toHaveBeenCalled();
+      expect(guardar).not.toHaveBeenCalled();
+    });
+  });
+});

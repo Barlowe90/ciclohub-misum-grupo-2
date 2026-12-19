@@ -27,11 +27,14 @@ describe('ActivarGestorUseCase', () => {
     buscarPorCif = jest.fn().mockResolvedValue(null);
     guardar = jest.fn().mockResolvedValue(undefined);
 
-    casoDeUso = new ActivarGestorUseCase({
-      buscarPorId: jest.fn().mockResolvedValue(null),
-      buscarPorCif,
-      guardar,
-    });
+    casoDeUso = new ActivarGestorUseCase(
+      {
+        buscarPorId: jest.fn().mockResolvedValue(null),
+        buscarPorCif,
+        guardar,
+      },
+      { ahora: () => new Date('2026-12-18T10:00:00Z') },
+    );
   });
 
   it('activa un gestor con el plan Básico', async () => {

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { Reloj } from '../../../shared/application/ports/reloj.port';
 import { Gestor } from '../../domain/aggregates/gestor';
 import { EstadoGestor } from '../../domain/enums/estado-gestor';
 import { LimitesPlan, PlanSuscripcion } from '../../domain/enums/plan-suscripcion';
@@ -19,7 +20,10 @@ export interface GestorActivado {
 
 @Injectable()
 export class ActivarGestorUseCase {
-  constructor(private readonly gestores: GestorRepository) {}
+  constructor(
+    private readonly gestores: GestorRepository,
+    private readonly reloj: Reloj,
+  ) {}
 
   async ejecutar(command: ActivarGestorCommand): Promise<GestorActivado> {
     const gestor = this.crearGestor(command);
@@ -43,14 +47,17 @@ export class ActivarGestorUseCase {
   }
 
   private crearGestor(command: ActivarGestorCommand) {
-    return Gestor.registrar({
-      id: randomUUID(),
-      nombre: command.nombre,
-      cif: command.cif,
-      tipo: command.tipo,
-      plan: command.plan,
-      suscripcionId: randomUUID(),
-      politicaUso: PoliticaUso.crear(command.politicaUso),
-    });
+    return Gestor.registrar(
+      {
+        id: randomUUID(),
+        nombre: command.nombre,
+        cif: command.cif,
+        tipo: command.tipo,
+        plan: command.plan,
+        suscripcionId: randomUUID(),
+        politicaUso: PoliticaUso.crear(command.politicaUso),
+      },
+      this.reloj.ahora(),
+    );
   }
 }

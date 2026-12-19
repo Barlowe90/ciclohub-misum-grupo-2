@@ -1,0 +1,159 @@
+import { PlanSuscripcion } from '../src/gestores/domain/enums/plan-suscripcion';
+import { TipoGestor } from '../src/gestores/domain/enums/tipo-gestor';
+import { PoliticaUso } from '../src/gestores/domain/value-objects/politica-uso';
+import { INestApplication } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { Test } from '@nestjs/testing';
+import { createHash, randomUUID } from 'node:crypto';
+import request from 'supertest';
+import { App } from 'supertest/types';
+import { DataSource, Repository } from 'typeorm';
+import { CodigoActivacionEntity } from '../src/codigos-activacion/infrastructure/out/persistence/codigo-activacion.entity';
+import { Gestor } from '../src/gestores/domain/aggregates/gestor';
+import { EstadoGestor } from '../src/gestores/domain/enums/estado-gestor';
+import { GestorRepository } from '../src/gestores/domain/repositories/gestor.repository';
+import { UsuariosModule } from '../src/usuarios.module';
+
+/**
+ * Se ejecuta contra la base indicada por DB_HOST, DB_NAME  y necesita JWT_SECRET. Se vacían las tablas antes de cada test.
+ */
+describe('POST /codigos-activacion (e2e)', () => {
+  let app: INestApplication<App>;
+  let gestores: GestorRepository;
+  let codigos: Repository<CodigoActivacionEntity>;
+  let jwt: JwtService;
+
+  const crearGestor = async (estado: EstadoGestor = EstadoGestor.ACTIVO): Promise<Gestor> => {
+    const gestor = Gestor.registrar({
+      id: randomUUID(),
+      nombre: 'Ayuntamiento de Murcia',
+      cif: 'P3003000A',
+      tipo: TipoGestor.AYUNTAMIENTO,
+      plan: PlanSuscripcion.BASICO,
+      suscripcionId: randomUUID(),
+      politicaUso: PoliticaUso.crear({
+        limiteDiarioMin: 60,
+        limiteSemanalMin: 180,
+        maxReservaMin: 30,
+      }),
+    });
+    if (estado === EstadoGestor.SUSPENDIDO) {
+      gestor.suspender();
+    }
+    if (estado === EstadoGestor.BAJA) {
+      gestor.darDeBaja();
+    }
+    await gestores.guardar(gestor);
+    return gestor;
+  };
+
+  const tokenDeGestor = (gestorId: string): Promise<string> =>
+    jwt.signAsync({ sub: randomUUID(), rol: 'GESTOR', gestorId });
+
+  const generar = (token?: string) => {
+    const peticion = request(app.getHttpServer()).post('/codigos-activacion');
+    return token ? peticion.set('Authorization', `Bearer ${token}`) : peticion;
+  };
+
+  beforeAll(async () => {
+    const modulo = await Test.createTestingModule({ imports: [UsuariosModule] }).compile();
+    app = modulo.createNestApplication();
+    await app.init();
+    gestores = app.get(GestorRepository);
+    codigos = app.get(DataSource).getRepository(CodigoActivacionEntity);
+    jwt = new JwtService({ secret: process.env.JWT_SECRET, signOptions: { expiresIn: 3600 } });
+  });
+
+  beforeEach(async () => {
+    await app.get(DataSource).query('TRUNCATE TABLE codigos_activacion, gestores, suscripciones');
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  describe('generación válida', () => {
+    it('201: devuelve un código válido y lo registra emitido y asociado al gestor', async () => {
+      const gestor = await crearGestor();
+
+      const respuesta = await generar(await tokenDeGestor(gestor.id)).expect(201);
+
+      const body = respuesta.body as { id: string; codigo: string; validoHasta: string };
+      expect(body.codigo).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+      expect(new Date(body.validoHasta).getTime()).toBeGreaterThan(Date.now());
+
+      const fila = await codigos.findOneByOrFail({ id: body.id });
+      expect(fila.gestorId).toBe(gestor.id);
+      expect(fila.estado).toBe('EMITIDO');
+      expect(fila.validoHasta.toISOString()).toBe(body.validoHasta);
+      expect(fila.usadoPor).toBeNull();
+    });
+
+    it('genera un código para un gestor activado por un administrador', async () => {
+      const tokenAdmin = await jwt.signAsync({ sub: randomUUID(), rol: 'ADMIN' });
+      const activacion = await request(app.getHttpServer())
+        .post('/gestores/activar')
+        .set('Authorization', `Bearer ${tokenAdmin}`)
+        .send({
+          nombre: 'Ayuntamiento de Murcia',
+          cif: 'P3003000A',
+          tipo: 'AYUNTAMIENTO',
+          plan: 'BASICO',
+          politicaUso: {
+            limiteDiarioMin: 60,
+            limiteSemanalMin: 180,
+            maxReservaMin: 30,
+          },
+        })
+        .expect(201);
+      const { id: gestorId } = activacion.body as { id: string };
+      const respuesta = await generar(await tokenDeGestor(gestorId)).expect(201);
+      const { id } = respuesta.body as { id: string };
+      expect((await codigos.findOneByOrFail({ id })).gestorId).toBe(gestorId);
+    });
+
+    it('guarda el hash del código y no el código en claro', async () => {
+      const gestor = await crearGestor();
+
+      const respuesta = await generar(await tokenDeGestor(gestor.id)).expect(201);
+
+      const { id, codigo } = respuesta.body as { id: string; codigo: string };
+      const fila = await codigos.findOneByOrFail({ id });
+      const esperado = createHash('sha256').update(codigo.replace(/-/g, '')).digest('hex');
+      expect(fila.codigoHash).toBe(esperado);
+      expect(JSON.stringify(fila)).not.toContain(codigo);
+    });
+  });
+
+  describe('gestor inactivo', () => {
+    it('409: rechaza la solicitud y no genera ningún código', async () => {
+      const gestor = await crearGestor(EstadoGestor.SUSPENDIDO);
+
+      await generar(await tokenDeGestor(gestor.id)).expect(409);
+
+      expect(await codigos.count()).toBe(0);
+    });
+
+    it('404: rechaza un gestor que no existe y no genera ningún código', async () => {
+      await generar(await tokenDeGestor(randomUUID())).expect(404);
+
+      expect(await codigos.count()).toBe(0);
+    });
+  });
+
+  describe('acceso no autorizado', () => {
+    it('401: sin token', async () => {
+      await generar().expect(401);
+      expect(await codigos.count()).toBe(0);
+    });
+
+    it('403: con el token de un administrador', async () => {
+      await crearGestor();
+      const tokenAdmin = await jwt.signAsync({ sub: randomUUID(), rol: 'ADMIN' });
+
+      await generar(tokenAdmin).expect(403);
+
+      expect(await codigos.count()).toBe(0);
+    });
+  });
+});

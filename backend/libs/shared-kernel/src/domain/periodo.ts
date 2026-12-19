@@ -1,8 +1,6 @@
-import { DomainError } from './domain-error';
+import { PeriodoInvalidoError } from './periodo.errors';
 
-export class PeriodoInvalidoError extends DomainError {}
-
-const MS_POR_MINUTO = 60_000;
+const MS_POR_MINUTO = 60000;
 
 /**
  * Intervalo de tiempo inmutable. Sin `fin` el periodo está abierto.
@@ -14,11 +12,13 @@ export class Periodo {
     private readonly _fin?: Date,
   ) {}
 
+  /** Periodo que especifica solo el inicio. */
   static abierto(inicio: Date): Periodo {
     Periodo.validarFecha(inicio, 'inicio');
     return new Periodo(new Date(inicio));
   }
 
+  /** Periodo que especifica el inicio y el fin. */
   static cerrado(inicio: Date, fin: Date): Periodo {
     Periodo.validarFecha(inicio, 'inicio');
     Periodo.validarFecha(fin, 'fin');
@@ -59,6 +59,7 @@ export class Periodo {
     return Math.ceil(this.duracion(ahora) / MS_POR_MINUTO);
   }
 
+  /** Añade el fin a un periodo que antes no lo tenía. */
   cerrar(fin: Date): Periodo {
     if (!this.estaAbierto()) {
       throw new PeriodoInvalidoError('El periodo ya está cerrado');
@@ -80,6 +81,7 @@ export class Periodo {
     );
   }
 
+  /** Comprobación de tipo de inicio y fin. */
   private static validarFecha(fecha: Date, campo: string): void {
     if (!(fecha instanceof Date) || Number.isNaN(fecha.getTime())) {
       throw new PeriodoInvalidoError(`La fecha de ${campo} no es válida`);
@@ -87,4 +89,5 @@ export class Periodo {
   }
 }
 
+/** Conversión de minutos a milisegundos */
 export const minutosAMs = (minutos: number): number => minutos * MS_POR_MINUTO;

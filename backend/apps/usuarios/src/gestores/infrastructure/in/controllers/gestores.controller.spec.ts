@@ -3,7 +3,9 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { AdministradorGuard } from '../../../../administradores/infrastructure/in/guards/administrador.guard';
+import { Reloj } from '../../../../shared/application/ports/reloj.port';
+import { JwtAuthGuard } from '../../../../shared/infrastructure/auth/jwt-auth.guard';
+import { RolesGuard } from '../../../../shared/infrastructure/auth/roles.guard';
 import { ActivarGestorUseCase } from '../../../application/use-cases/activar-gestor.use-case';
 import { GestorRepository } from '../../../domain/repositories/gestor.repository';
 import { PlanSuscripcion } from '../../../domain/enums/plan-suscripcion';
@@ -43,7 +45,9 @@ describe('GestoresController', () => {
       controllers: [GestoresController],
       providers: [
         ActivarGestorUseCase,
-        AdministradorGuard,
+        JwtAuthGuard,
+        RolesGuard,
+        { provide: Reloj, useValue: { ahora: () => new Date() } },
         {
           provide: GestorRepository,
           useValue: {

@@ -50,6 +50,17 @@ describe('Gestor', () => {
     expect(() => Gestor.registrar(datos({ cif }))).toThrow(CifInvalidoError);
   });
 
+  it('solo está activo mientras su estado es ACTIVO', () => {
+    const gestor = nuevo();
+    expect(gestor.estaActivo()).toBe(true);
+    gestor.suspender(t(2));
+    expect(gestor.estaActivo()).toBe(false);
+    gestor.reactivar(t(3));
+    expect(gestor.estaActivo()).toBe(true);
+    gestor.darDeBaja(t(4));
+    expect(gestor.estaActivo()).toBe(false);
+  });
+
   it('exige el nombre', () => {
     expect(() => Gestor.registrar(datos({ nombre: ' ' }))).toThrow(DatoObligatorioError);
   });

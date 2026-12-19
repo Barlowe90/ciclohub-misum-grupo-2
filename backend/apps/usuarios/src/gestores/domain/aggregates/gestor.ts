@@ -98,6 +98,10 @@ export class Gestor extends AggregateRoot {
     return this.props.politicaUso;
   }
 
+  estaActivo(): boolean {
+    return this.props.estado === ACTIVO;
+  }
+
   /** Límites del plan vigente; `null` si no tiene límites (Premium). */
   limites(): LimitesPlan | null {
     return LIMITES_PLAN[this.props.suscripcion.plan];

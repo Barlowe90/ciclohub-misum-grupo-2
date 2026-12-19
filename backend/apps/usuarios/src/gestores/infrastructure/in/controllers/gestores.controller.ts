@@ -9,7 +9,10 @@ import {
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
-import { AdministradorGuard } from '../../../../administradores/infrastructure/in/guards/administrador.guard';
+import { JwtAuthGuard } from '../../../../shared/infrastructure/auth/jwt-auth.guard';
+import { Roles } from '../../../../shared/infrastructure/auth/roles.decorator';
+import { RolesGuard } from '../../../../shared/infrastructure/auth/roles.guard';
+import { Rol } from '../../../../shared/infrastructure/auth/usuario-autenticado';
 import {
   ActivarGestorUseCase,
   GestorActivado,
@@ -18,7 +21,8 @@ import { GestorYaRegistradoError } from '../../../domain/errors/gestor.errors';
 import { ActivarGestorDto } from '../dto/activar-gestor.dto';
 
 @Controller('gestores')
-@UseGuards(AdministradorGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Rol.ADMIN)
 export class GestoresController {
   constructor(private readonly activarGestor: ActivarGestorUseCase) {}
 
