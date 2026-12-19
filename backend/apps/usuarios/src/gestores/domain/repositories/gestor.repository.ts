@@ -1,7 +1,8 @@
 import { Gestor } from '../aggregates/gestor';
 
-/** Puerto de persistencia, implementación en infrastructure/out/persistence. */
+/** Puerto de persistencia; la implementación vive en infrastructure/out/persistence. */
 export abstract class GestorRepository {
   abstract buscarPorId(id: string): Promise<Gestor | null>;
+  abstract buscarPorCif(cif: string): Promise<Gestor | null>;
   abstract guardar(gestor: Gestor): Promise<void>;
 }

@@ -1,3 +1,6 @@
+import { PlanSuscripcion } from '../src/gestores/domain/enums/plan-suscripcion';
+import { TipoGestor } from '../src/gestores/domain/enums/tipo-gestor';
+import { PoliticaUso } from '../src/gestores/domain/value-objects/politica-uso';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -21,11 +24,25 @@ describe('POST /codigos-activacion (e2e)', () => {
   let jwt: JwtService;
 
   const crearGestor = async (estado: EstadoGestor = EstadoGestor.ACTIVO): Promise<Gestor> => {
-    const gestor = Gestor.reconstruir({
+    const gestor = Gestor.registrar({
       id: randomUUID(),
       nombre: 'Ayuntamiento de Murcia',
-      estado,
+      cif: 'P3003000A',
+      tipo: TipoGestor.AYUNTAMIENTO,
+      plan: PlanSuscripcion.BASICO,
+      suscripcionId: randomUUID(),
+      politicaUso: PoliticaUso.crear({
+        limiteDiarioMin: 60,
+        limiteSemanalMin: 180,
+        maxReservaMin: 30,
+      }),
     });
+    if (estado === EstadoGestor.SUSPENDIDO) {
+      gestor.suspender();
+    }
+    if (estado === EstadoGestor.BAJA) {
+      gestor.darDeBaja();
+    }
     await gestores.guardar(gestor);
     return gestor;
   };
@@ -44,11 +61,11 @@ describe('POST /codigos-activacion (e2e)', () => {
     await app.init();
     gestores = app.get(GestorRepository);
     codigos = app.get(DataSource).getRepository(CodigoActivacionEntity);
-    jwt = new JwtService({ secret: process.env.JWT_SECRET });
+    jwt = new JwtService({ secret: process.env.JWT_SECRET, signOptions: { expiresIn: 3600 } });
   });
 
   beforeEach(async () => {
-    await app.get(DataSource).query('TRUNCATE TABLE codigos_activacion, gestores');
+    await app.get(DataSource).query('TRUNCATE TABLE codigos_activacion, gestores, suscripciones');
   });
 
   afterAll(async () => {
@@ -70,6 +87,29 @@ describe('POST /codigos-activacion (e2e)', () => {
       expect(fila.estado).toBe('EMITIDO');
       expect(fila.validoHasta.toISOString()).toBe(body.validoHasta);
       expect(fila.usadoPor).toBeNull();
+    });
+
+    it('genera un código para un gestor activado por un administrador', async () => {
+      const tokenAdmin = await jwt.signAsync({ sub: randomUUID(), rol: 'ADMIN' });
+      const activacion = await request(app.getHttpServer())
+        .post('/gestores/activar')
+        .set('Authorization', `Bearer ${tokenAdmin}`)
+        .send({
+          nombre: 'Ayuntamiento de Murcia',
+          cif: 'P3003000A',
+          tipo: 'AYUNTAMIENTO',
+          plan: 'BASICO',
+          politicaUso: {
+            limiteDiarioMin: 60,
+            limiteSemanalMin: 180,
+            maxReservaMin: 30,
+          },
+        })
+        .expect(201);
+      const { id: gestorId } = activacion.body as { id: string };
+      const respuesta = await generar(await tokenDeGestor(gestorId)).expect(201);
+      const { id } = respuesta.body as { id: string };
+      expect((await codigos.findOneByOrFail({ id })).gestorId).toBe(gestorId);
     });
 
     it('guarda el hash del código y no el código en claro', async () => {

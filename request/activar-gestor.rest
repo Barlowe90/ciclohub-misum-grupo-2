@@ -1,0 +1,138 @@
+@baseUrl = http://localhost:8080/api
+@adminEmail = email
+@adminPassword = pw
+
+### Obtener token de administrador
+# @name loginAdmin
+POST {{baseUrl}}/administradores/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### HU-07 - Activar gestor con plan Básico
+### Resultado esperado: 201 Created
+POST {{baseUrl}}/gestores/activar
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "nombre": "Ayuntamiento de Murcia",
+  "cif": "P3003000A",
+  "tipo": "AYUNTAMIENTO",
+  "plan": "BASICO",
+  "politicaUso": {
+    "limiteDiarioMin": 60,
+    "limiteSemanalMin": 180,
+    "maxReservaMin": 30
+  }
+}
+
+### HU-07 - Activar gestor con plan Premium
+### Resultado esperado: 201 Created
+POST {{baseUrl}}/gestores/activar
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "nombre": "Ayuntamiento de Cartagena",
+  "cif": "P3001600B",
+  "tipo": "AYUNTAMIENTO",
+  "plan": "PREMIUM",
+  "politicaUso": {
+    "limiteDiarioMin": 60,
+    "limiteSemanalMin": 180,
+    "maxReservaMin": 30
+  }
+}
+
+### HU-07 - Activación con plan inválido
+### Resultado esperado: 400 Bad Request
+POST {{baseUrl}}/gestores/activar
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "nombre": "Gestor de prueba",
+  "cif": "P3004000C",
+  "tipo": "OTRO",
+  "plan": "GOLD",
+  "politicaUso": {
+    "limiteDiarioMin": 60,
+    "limiteSemanalMin": 180,
+    "maxReservaMin": 30
+  }
+}
+
+### HU-07 - Activación sin plan
+### Resultado esperado: 400 Bad Request
+POST {{baseUrl}}/gestores/activar
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "nombre": "Gestor de prueba",
+  "cif": "P3004000C",
+  "tipo": "OTRO",
+  "politicaUso": {
+    "limiteDiarioMin": 60,
+    "limiteSemanalMin": 180,
+    "maxReservaMin": 30
+  }
+}
+
+### HU-07 - Activación sin autenticación
+### Resultado esperado: 401 Unauthorized
+POST {{baseUrl}}/gestores/activar
+Content-Type: application/json
+
+{
+  "nombre": "Gestor de prueba",
+  "cif": "P3004000C",
+  "tipo": "OTRO",
+  "plan": "BASICO",
+  "politicaUso": {
+    "limiteDiarioMin": 60,
+    "limiteSemanalMin": 180,
+    "maxReservaMin": 30
+  }
+}
+
+### HU-07 - Activación con token inválido
+### Resultado esperado: 401 Unauthorized
+POST {{baseUrl}}/gestores/activar
+Content-Type: application/json
+Authorization: Bearer token-invalido
+
+{
+  "nombre": "Gestor de prueba",
+  "cif": "P3004000C",
+  "tipo": "OTRO",
+  "plan": "BASICO",
+  "politicaUso": {
+    "limiteDiarioMin": 60,
+    "limiteSemanalMin": 180,
+    "maxReservaMin": 30
+  }
+}
+
+### HU-07 - Activación de gestor duplicado
+### Resultado esperado: 409 Conflict
+### Ejecutar después de la primera activación Básica
+POST {{baseUrl}}/gestores/activar
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "nombre": "Ayuntamiento de Murcia",
+  "cif": "P3003000A",
+  "tipo": "AYUNTAMIENTO",
+  "plan": "BASICO",
+  "politicaUso": {
+    "limiteDiarioMin": 60,
+    "limiteSemanalMin": 180,
+    "maxReservaMin": 30
+  }
+}

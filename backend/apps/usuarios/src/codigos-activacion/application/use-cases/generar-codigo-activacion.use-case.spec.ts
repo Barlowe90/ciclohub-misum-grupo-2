@@ -1,3 +1,6 @@
+import { PlanSuscripcion } from '../../../gestores/domain/enums/plan-suscripcion';
+import { TipoGestor } from '../../../gestores/domain/enums/tipo-gestor';
+import { PoliticaUso } from '../../../gestores/domain/value-objects/politica-uso';
 import { Gestor } from '../../../gestores/domain/aggregates/gestor';
 import { EstadoGestor } from '../../../gestores/domain/enums/estado-gestor';
 import { CodigoActivacion } from '../../domain/aggregates/codigo-activacion';
@@ -18,8 +21,31 @@ const GESTOR_ID = 'gestor-1';
 const CODIGO = 'ABCD-EFGH-JKMN';
 const OTRO_CODIGO = 'PQRS-TVWX-YZ23';
 
-const gestorCon = (estado: EstadoGestor): Gestor =>
-  Gestor.reconstruir({ id: GESTOR_ID, nombre: 'Ayuntamiento de Murcia', estado });
+const gestorCon = (estado: EstadoGestor): Gestor => {
+  const gestor = Gestor.registrar(
+    {
+      id: GESTOR_ID,
+      nombre: 'Ayuntamiento de Murcia',
+      cif: 'P3003000A',
+      tipo: TipoGestor.AYUNTAMIENTO,
+      plan: PlanSuscripcion.BASICO,
+      suscripcionId: 'suscripcion-1',
+      politicaUso: PoliticaUso.crear({
+        limiteDiarioMin: 60,
+        limiteSemanalMin: 180,
+        maxReservaMin: 30,
+      }),
+    },
+    AHORA,
+  );
+  if (estado === EstadoGestor.SUSPENDIDO) {
+    gestor.suspender(AHORA);
+  }
+  if (estado === EstadoGestor.BAJA) {
+    gestor.darDeBaja(AHORA);
+  }
+  return gestor;
+};
 
 const codigoExistente = (): CodigoActivacion =>
   CodigoActivacion.emitir(
@@ -42,7 +68,7 @@ describe('GenerarCodigoActivacionUseCase', () => {
     generar = jest.fn().mockReturnValueOnce(CODIGO).mockReturnValueOnce(OTRO_CODIGO);
     calcular = jest.fn((codigo: string) => `hash(${codigo})`);
     casoDeUso = new GenerarCodigoActivacionUseCase(
-      { buscarPorId, guardar: jest.fn() },
+      { buscarPorId, buscarPorCif: jest.fn(), guardar: jest.fn() },
       { buscarPorId: jest.fn(), buscarPorHash, guardar },
       { generar },
       { calcular },
