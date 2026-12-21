@@ -9,6 +9,7 @@ import {
   SuscripcionActivaExistenteError,
 } from '../errors/gestor.errors';
 import {
+  GestorActivado,
   GestorDadoDeBaja,
   GestorReactivado,
   GestorRegistrado,
@@ -26,7 +27,7 @@ export interface GestorProps {
   cif: string;
   tipo: TipoGestor;
   estado: EstadoGestor;
-  suscripcion: Suscripcion;
+  suscripcion: Suscripcion | null;
   politicaUso: PoliticaUso;
 }
 
@@ -35,12 +36,10 @@ export interface RegistrarGestorDatos {
   nombre: string;
   cif: string;
   tipo: TipoGestor;
-  plan: PlanSuscripcion;
-  suscripcionId: string;
   politicaUso: PoliticaUso;
 }
 
-const { ACTIVO, SUSPENDIDO, BAJA } = EstadoGestor;
+const { PENDIENTE, ACTIVO, SUSPENDIDO, BAJA } = EstadoGestor;
 
 /** Organismo que contrata CicloHub (ayuntamiento, entidad urbanística…). */
 export class Gestor extends AggregateRoot {
@@ -58,12 +57,20 @@ export class Gestor extends AggregateRoot {
       nombre: textoObligatorio(datos.nombre, 'nombre'),
       cif,
       tipo: datos.tipo,
-      estado: ACTIVO,
-      suscripcion: Suscripcion.iniciar(datos.suscripcionId, datos.plan, ahora),
+      estado: PENDIENTE,
+      suscripcion: null,
       politicaUso: datos.politicaUso,
     });
-    gestor.registrar(new GestorRegistrado(gestor.id, ahora, datos.plan, datos.politicaUso));
+    gestor.registrar(new GestorRegistrado(gestor.id, ahora));
     return gestor;
+  }
+
+  activar(plan: PlanSuscripcion, suscripcionId: string, ahora: Date): void {
+    this.exigirEstado([PENDIENTE], 'activar');
+    const suscripcion = Suscripcion.iniciar(suscripcionId, plan, ahora);
+    this.props.suscripcion = suscripcion;
+    this.props.estado = ACTIVO;
+    this.registrar(new GestorActivado(this.id, ahora, plan, this.politicaUso));
   }
 
   static reconstruir(props: GestorProps): Gestor {
@@ -90,7 +97,7 @@ export class Gestor extends AggregateRoot {
     return this.props.estado;
   }
 
-  get suscripcion(): Suscripcion {
+  get suscripcion(): Suscripcion | null {
     return this.props.suscripcion;
   }
 
@@ -104,13 +111,16 @@ export class Gestor extends AggregateRoot {
 
   /** Límites del plan vigente; `null` si no tiene límites (Premium). */
   limites(): LimitesPlan | null {
+    if (!this.props.suscripcion) {
+      throw new TransicionInvalidaError('Gestor', this.estado, 'consultar límites sin plan');
+    }
     return LIMITES_PLAN[this.props.suscripcion.plan];
   }
 
   /** Contrata un plan cuando la suscripción anterior ha expirado o se canceló. */
   contratarPlan(plan: PlanSuscripcion, suscripcionId: string, ahora: Date = new Date()): void {
     this.exigirEstado([ACTIVO], 'contratar un plan');
-    if (this.props.suscripcion.estaActiva()) {
+    if (this.props.suscripcion?.estaActiva()) {
       throw new SuscripcionActivaExistenteError(this.id);
     }
     this.props.suscripcion = Suscripcion.iniciar(suscripcionId, plan, ahora);
@@ -123,10 +133,10 @@ export class Gestor extends AggregateRoot {
    */
   cambiarPlan(plan: PlanSuscripcion, suscripcionId: string, ahora: Date = new Date()): void {
     this.exigirEstado([ACTIVO], 'cambiar de plan');
-    if (this.props.suscripcion.estaActiva() && this.props.suscripcion.plan === plan) {
+    if (this.props.suscripcion?.estaActiva() && this.props.suscripcion.plan === plan) {
       throw new MismoPlanError(plan);
     }
-    if (this.props.suscripcion.estaActiva()) {
+    if (this.props.suscripcion?.estaActiva()) {
       this.props.suscripcion.cancelar(ahora);
     }
     this.props.suscripcion = Suscripcion.iniciar(suscripcionId, plan, ahora);
@@ -153,7 +163,7 @@ export class Gestor extends AggregateRoot {
 
   darDeBaja(ahora: Date = new Date()): void {
     this.exigirEstado([ACTIVO, SUSPENDIDO], 'dar de baja');
-    if (this.props.suscripcion.estaActiva()) {
+    if (this.props.suscripcion?.estaActiva()) {
       this.props.suscripcion.cancelar(ahora);
     }
     this.props.estado = BAJA;

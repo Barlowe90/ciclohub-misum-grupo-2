@@ -23,32 +23,57 @@ const datos = (cambios: Partial<RegistrarGestorDatos> = {}): RegistrarGestorDato
   nombre: 'Ayuntamiento de Murcia',
   cif: 'p3003000a',
   tipo: TipoGestor.AYUNTAMIENTO,
-  plan: PlanSuscripcion.BASICO,
-  suscripcionId: 'sus-1',
   politicaUso: politica,
   ...cambios,
 });
 
 const nuevo = (): Gestor => {
   const gestor = Gestor.registrar(datos(), t(1));
+  gestor.activar(PlanSuscripcion.BASICO, 'sus-1', t(1));
   gestor.extraerEventos();
   return gestor;
 };
 
 describe('Gestor', () => {
-  it('se registra activo, con una suscripción activa y el CIF normalizado', () => {
+  it('se registra pendiente y se activa conservando el CIF normalizado', () => {
     const gestor = Gestor.registrar(datos(), t(1));
 
+    expect(gestor.estado).toBe(EstadoGestor.PENDIENTE);
+    expect(gestor.suscripcion).toBeNull();
+    expect(gestor.estaActivo()).toBe(false);
+    gestor.activar(PlanSuscripcion.BASICO, 'sus-1', t(1));
     expect(gestor.estado).toBe(EstadoGestor.ACTIVO);
     expect(gestor.cif).toBe('P3003000A');
-    expect(gestor.suscripcion.estaActiva()).toBe(true);
-    expect(gestor.suscripcion.vigencia.inicio).toEqual(t(1));
-    expect(gestor.extraerEventos().map((e) => e.nombre)).toEqual(['usuarios.gestor.registrado']);
+    expect(gestor.suscripcion?.estaActiva()).toBe(true);
+    expect(gestor.suscripcion?.vigencia.inicio).toEqual(t(1));
+    expect(gestor.extraerEventos().map((e) => e.nombre)).toEqual([
+      'usuarios.gestor.registrado',
+      'usuarios.gestor.activado',
+    ]);
   });
 
   it.each(['1234', 'P30030001234', 'P-3003000A'])('rechaza el CIF %s', (cif) => {
     expect(() => Gestor.registrar(datos({ cif }))).toThrow(CifInvalidoError);
   });
+
+  it.each([EstadoGestor.ACTIVO, EstadoGestor.SUSPENDIDO, EstadoGestor.BAJA])(
+    'no admite una primera activación en estado %s',
+    (estado) => {
+      const gestor = nuevo();
+      if (estado === EstadoGestor.SUSPENDIDO) {
+        gestor.suspender(t(2));
+      }
+      if (estado === EstadoGestor.BAJA) {
+        gestor.darDeBaja(t(2));
+      }
+      const anterior = gestor.suscripcion;
+      expect(() => gestor.activar(PlanSuscripcion.PREMIUM, 'sus-2', t(3))).toThrow(
+        TransicionInvalidaError,
+      );
+      expect(gestor.estado).toBe(estado);
+      expect(gestor.suscripcion).toBe(anterior);
+    },
+  );
 
   it('solo está activo mientras su estado es ACTIVO', () => {
     const gestor = nuevo();
@@ -79,9 +104,9 @@ describe('Gestor', () => {
 
     gestor.cambiarPlan(PlanSuscripcion.PREMIUM, 'sus-2', t(5));
 
-    expect(anterior.estado).toBe(EstadoSuscripcion.CANCELADA);
-    expect(anterior.vigencia.fin).toEqual(t(5));
-    expect(gestor.suscripcion.plan).toBe(PlanSuscripcion.PREMIUM);
+    expect(anterior?.estado).toBe(EstadoSuscripcion.CANCELADA);
+    expect(anterior?.vigencia.fin).toEqual(t(5));
+    expect(gestor.suscripcion?.plan).toBe(PlanSuscripcion.PREMIUM);
     expect(gestor.limites()).toBeNull();
     expect(gestor.extraerEventos().map((e) => e.nombre)).toEqual([
       'usuarios.gestor.plan-contratado',
@@ -100,9 +125,9 @@ describe('Gestor', () => {
       SuscripcionActivaExistenteError,
     );
 
-    gestor.suscripcion.expirar(t(30));
+    gestor.suscripcion?.expirar(t(30));
     gestor.contratarPlan(PlanSuscripcion.PREMIUM, 'sus-2', t(31));
-    expect(gestor.suscripcion.estaActiva()).toBe(true);
+    expect(gestor.suscripcion?.estaActiva()).toBe(true);
   });
 
   it('actualiza la política de uso y emite el evento para alquileres', () => {
@@ -132,22 +157,23 @@ describe('Gestor', () => {
     gestor.darDeBaja(t(4));
 
     expect(gestor.estado).toBe(EstadoGestor.BAJA);
-    expect(gestor.suscripcion.estado).toBe(EstadoSuscripcion.CANCELADA);
+    expect(gestor.suscripcion?.estado).toBe(EstadoSuscripcion.CANCELADA);
     expect(() => gestor.suspender(t(5))).toThrow(TransicionInvalidaError);
   });
 
   it('una suscripción finalizada no se puede cancelar de nuevo', () => {
     const gestor = nuevo();
-    gestor.suscripcion.cancelar(t(2));
-    expect(() => gestor.suscripcion.expirar(t(3))).toThrow(TransicionInvalidaError);
+    gestor.suscripcion?.cancelar(t(2));
+    expect(() => gestor.suscripcion?.expirar(t(3))).toThrow(TransicionInvalidaError);
   });
 
-  it('registrar un gestor con plan Premium sin límites', () => {
-    const gestor = Gestor.registrar(datos({ plan: PlanSuscripcion.PREMIUM }), t(1));
+  it('activar un gestor con plan Premium sin límites', () => {
+    const gestor = Gestor.registrar(datos(), t(1));
+    gestor.activar(PlanSuscripcion.PREMIUM, 'sus-1', t(2));
 
     expect(gestor.estado).toBe(EstadoGestor.ACTIVO);
-    expect(gestor.suscripcion.plan).toBe(PlanSuscripcion.PREMIUM);
-    expect(gestor.suscripcion.estaActiva()).toBe(true);
+    expect(gestor.suscripcion?.plan).toBe(PlanSuscripcion.PREMIUM);
+    expect(gestor.suscripcion?.estaActiva()).toBe(true);
   });
 });
 

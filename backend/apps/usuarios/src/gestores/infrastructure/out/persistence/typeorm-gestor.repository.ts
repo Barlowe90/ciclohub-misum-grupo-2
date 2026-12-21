@@ -1,3 +1,6 @@
+import { TransicionInvalidaError } from '@app/shared-kernel';
+import { EstadoGestor } from '../../../domain/enums/estado-gestor';
+import { SuscripcionEntity } from './suscripcion.entity';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
@@ -32,6 +35,26 @@ export class TypeOrmGestorRepository extends GestorRepository {
     });
 
     return fila ? GestorMapper.aDominio(fila) : null;
+  }
+
+  async guardarActivacion(gestor: Gestor): Promise<void> {
+    const { id, estado, suscripcion } = GestorMapper.aEntidad(gestor);
+    if (estado !== EstadoGestor.ACTIVO || !suscripcion) {
+      throw new TransicionInvalidaError('Gestor', estado, 'guardar activación');
+    }
+
+    await this.repositorio.manager.transaction(async (manager) => {
+      await manager.insert(SuscripcionEntity, suscripcion);
+      // Solo una petición puede completar la transición. Si falla, se revierte la inserción.
+      const resultado = await manager.update(
+        GestorEntity,
+        { id, estado: EstadoGestor.PENDIENTE },
+        { estado, suscripcion: { id: suscripcion.id } },
+      );
+      if (resultado.affected !== 1) {
+        throw new TransicionInvalidaError('Gestor', 'no pendiente', 'activar');
+      }
+    });
   }
 
   async guardar(gestor: Gestor): Promise<void> {

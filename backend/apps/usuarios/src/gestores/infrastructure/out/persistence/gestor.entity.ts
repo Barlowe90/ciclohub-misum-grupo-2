@@ -38,8 +38,8 @@ export class GestorEntity {
 
   @OneToOne(() => SuscripcionEntity, {
     cascade: ['insert', 'update'],
-    nullable: false,
+    nullable: true,
   })
   @JoinColumn({ name: 'suscripcion_id' })
-  suscripcion!: SuscripcionEntity;
+  suscripcion!: SuscripcionEntity | null;
 }

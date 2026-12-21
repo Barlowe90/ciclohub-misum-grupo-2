@@ -29,14 +29,15 @@ describe('POST /codigos-activacion (e2e)', () => {
       nombre: 'Ayuntamiento de Murcia',
       cif: 'P3003000A',
       tipo: TipoGestor.AYUNTAMIENTO,
-      plan: PlanSuscripcion.BASICO,
-      suscripcionId: randomUUID(),
       politicaUso: PoliticaUso.crear({
         limiteDiarioMin: 60,
         limiteSemanalMin: 180,
         maxReservaMin: 30,
       }),
     });
+    if (estado !== EstadoGestor.PENDIENTE) {
+      gestor.activar(PlanSuscripcion.BASICO, randomUUID(), new Date());
+    }
     if (estado === EstadoGestor.SUSPENDIDO) {
       gestor.suspender();
     }
@@ -91,21 +92,12 @@ describe('POST /codigos-activacion (e2e)', () => {
 
     it('genera un código para un gestor activado por un administrador', async () => {
       const tokenAdmin = await jwt.signAsync({ sub: randomUUID(), rol: 'ADMIN' });
+      const pendiente = await crearGestor(EstadoGestor.PENDIENTE);
       const activacion = await request(app.getHttpServer())
         .post('/gestores/activar')
         .set('Authorization', `Bearer ${tokenAdmin}`)
-        .send({
-          nombre: 'Ayuntamiento de Murcia',
-          cif: 'P3003000A',
-          tipo: 'AYUNTAMIENTO',
-          plan: 'BASICO',
-          politicaUso: {
-            limiteDiarioMin: 60,
-            limiteSemanalMin: 180,
-            maxReservaMin: 30,
-          },
-        })
-        .expect(201);
+        .send({ gestorId: pendiente.id, plan: 'BASICO' })
+        .expect(200);
       const { id: gestorId } = activacion.body as { id: string };
       const respuesta = await generar(await tokenDeGestor(gestorId)).expect(201);
       const { id } = respuesta.body as { id: string };

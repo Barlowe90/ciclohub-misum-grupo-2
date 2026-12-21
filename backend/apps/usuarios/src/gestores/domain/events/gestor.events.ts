@@ -5,6 +5,14 @@ import { PoliticaUso } from '../value-objects/politica-uso';
 export class GestorRegistrado extends DomainEvent {
   readonly nombre = 'usuarios.gestor.registrado';
 
+  constructor(agregadoId: string, ocurridoEn: Date) {
+    super(agregadoId, ocurridoEn);
+  }
+}
+
+export class GestorActivado extends DomainEvent {
+  readonly nombre = 'usuarios.gestor.activado';
+
   constructor(
     agregadoId: string,
     ocurridoEn: Date,
