@@ -1,3 +1,6 @@
+import { Periodo } from '@app/shared-kernel';
+import { Suscripcion } from '../src/gestores/domain/entities/suscripcion';
+import { EstadoSuscripcion } from '../src/gestores/domain/enums/estado-suscripcion';
 import { PlanSuscripcion } from '../src/gestores/domain/enums/plan-suscripcion';
 import { TipoGestor } from '../src/gestores/domain/enums/tipo-gestor';
 import { PoliticaUso } from '../src/gestores/domain/value-objects/politica-uso';
@@ -24,26 +27,34 @@ describe('POST /codigos-activacion (e2e)', () => {
   let jwt: JwtService;
 
   const crearGestor = async (estado: EstadoGestor = EstadoGestor.ACTIVO): Promise<Gestor> => {
-    const gestor = Gestor.registrar({
+    const ahora = new Date();
+    const gestor = Gestor.reconstruir({
       id: randomUUID(),
       nombre: 'Ayuntamiento de Murcia',
       cif: 'P3003000A',
       tipo: TipoGestor.AYUNTAMIENTO,
+      estado,
+      suscripcion:
+        estado === EstadoGestor.PENDIENTE
+          ? null
+          : Suscripcion.reconstruir({
+              id: randomUUID(),
+              plan: PlanSuscripcion.BASICO,
+              vigencia:
+                estado === EstadoGestor.BAJA
+                  ? Periodo.cerrado(ahora, ahora)
+                  : Periodo.abierto(ahora),
+              estado:
+                estado === EstadoGestor.BAJA
+                  ? EstadoSuscripcion.CANCELADA
+                  : EstadoSuscripcion.ACTIVA,
+            }),
       politicaUso: PoliticaUso.crear({
         limiteDiarioMin: 60,
         limiteSemanalMin: 180,
         maxReservaMin: 30,
       }),
     });
-    if (estado !== EstadoGestor.PENDIENTE) {
-      gestor.activar(PlanSuscripcion.BASICO, randomUUID(), new Date());
-    }
-    if (estado === EstadoGestor.SUSPENDIDO) {
-      gestor.suspender();
-    }
-    if (estado === EstadoGestor.BAJA) {
-      gestor.darDeBaja();
-    }
     await gestores.guardar(gestor);
     return gestor;
   };
@@ -118,13 +129,16 @@ describe('POST /codigos-activacion (e2e)', () => {
   });
 
   describe('gestor inactivo', () => {
-    it('409: rechaza la solicitud y no genera ningún código', async () => {
-      const gestor = await crearGestor(EstadoGestor.SUSPENDIDO);
+    it.each([EstadoGestor.PENDIENTE, EstadoGestor.SUSPENDIDO, EstadoGestor.BAJA])(
+      '409: rechaza la solicitud de un gestor %s y no genera ningún código',
+      async (estado) => {
+        const gestor = await crearGestor(estado);
 
-      await generar(await tokenDeGestor(gestor.id)).expect(409);
+        await generar(await tokenDeGestor(gestor.id)).expect(409);
 
-      expect(await codigos.count()).toBe(0);
-    });
+        expect(await codigos.count()).toBe(0);
+      },
+    );
 
     it('404: rechaza un gestor que no existe y no genera ningún código', async () => {
       await generar(await tokenDeGestor(randomUUID())).expect(404);

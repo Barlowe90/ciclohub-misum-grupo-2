@@ -1,13 +1,11 @@
-import { DatoObligatorioError, TransicionInvalidaError } from '@app/shared-kernel';
+import { DatoObligatorioError, Periodo, TransicionInvalidaError } from '@app/shared-kernel';
 import { EstadoGestor } from '../enums/estado-gestor';
 import { EstadoSuscripcion } from '../enums/estado-suscripcion';
 import { PlanSuscripcion } from '../enums/plan-suscripcion';
 import { TipoGestor } from '../enums/tipo-gestor';
-import {
-  CifInvalidoError,
-  MismoPlanError,
-  SuscripcionActivaExistenteError,
-} from '../errors/gestor.errors';
+import { CifInvalidoError, PlanInvalidoError } from '../errors/gestor.errors';
+import { Suscripcion } from '../entities/suscripcion';
+import { GestorActivado } from '../events/gestor.events';
 import { PoliticaUso, PoliticaUsoInvalidaError } from '../value-objects/politica-uso';
 import { Gestor, RegistrarGestorDatos } from './gestor';
 
@@ -32,6 +30,27 @@ const nuevo = (): Gestor => {
   gestor.activar(PlanSuscripcion.BASICO, 'sus-1', t(1));
   gestor.extraerEventos();
   return gestor;
+};
+
+const gestorConEstado = (estado: EstadoGestor): Gestor => {
+  const suscripcion =
+    estado === EstadoGestor.PENDIENTE
+      ? null
+      : Suscripcion.reconstruir({
+          id: 'sus-1',
+          plan: PlanSuscripcion.BASICO,
+          vigencia:
+            estado === EstadoGestor.BAJA ? Periodo.cerrado(t(1), t(2)) : Periodo.abierto(t(1)),
+          estado:
+            estado === EstadoGestor.BAJA ? EstadoSuscripcion.CANCELADA : EstadoSuscripcion.ACTIVA,
+        });
+
+  return Gestor.reconstruir({
+    ...datos(),
+    cif: 'P3003000A',
+    estado,
+    suscripcion,
+  });
 };
 
 describe('Gestor', () => {
@@ -59,31 +78,51 @@ describe('Gestor', () => {
   it.each([EstadoGestor.ACTIVO, EstadoGestor.SUSPENDIDO, EstadoGestor.BAJA])(
     'no admite una primera activación en estado %s',
     (estado) => {
-      const gestor = nuevo();
-      if (estado === EstadoGestor.SUSPENDIDO) {
-        gestor.suspender(t(2));
-      }
-      if (estado === EstadoGestor.BAJA) {
-        gestor.darDeBaja(t(2));
-      }
+      const gestor = gestorConEstado(estado);
       const anterior = gestor.suscripcion;
       expect(() => gestor.activar(PlanSuscripcion.PREMIUM, 'sus-2', t(3))).toThrow(
         TransicionInvalidaError,
       );
       expect(gestor.estado).toBe(estado);
       expect(gestor.suscripcion).toBe(anterior);
+      expect(gestor.extraerEventos()).toEqual([]);
     },
   );
 
-  it('solo está activo mientras su estado es ACTIVO', () => {
-    const gestor = nuevo();
-    expect(gestor.estaActivo()).toBe(true);
-    gestor.suspender(t(2));
-    expect(gestor.estaActivo()).toBe(false);
-    gestor.reactivar(t(3));
-    expect(gestor.estaActivo()).toBe(true);
-    gestor.darDeBaja(t(4));
-    expect(gestor.estaActivo()).toBe(false);
+  it.each([EstadoGestor.PENDIENTE, EstadoGestor.SUSPENDIDO, EstadoGestor.BAJA])(
+    'no está activo en estado %s',
+    (estado) => {
+      expect(gestorConEstado(estado).estaActivo()).toBe(false);
+    },
+  );
+
+  it('está activo tras la activación', () => {
+    expect(nuevo().estaActivo()).toBe(true);
+  });
+
+  it('no tiene límites consultables mientras está pendiente', () => {
+    expect(() => gestorConEstado(EstadoGestor.PENDIENTE).limites()).toThrow(
+      TransicionInvalidaError,
+    );
+  });
+
+  it('un plan inválido mantiene al gestor pendiente y sin suscripción', () => {
+    const gestor = gestorConEstado(EstadoGestor.PENDIENTE);
+
+    expect(() => gestor.activar('GOLD' as PlanSuscripcion, 'sus-1', t(2))).toThrow(
+      PlanInvalidoError,
+    );
+    expect(gestor.estado).toBe(EstadoGestor.PENDIENTE);
+    expect(gestor.suscripcion).toBeNull();
+    expect(gestor.extraerEventos()).toEqual([]);
+  });
+
+  it('emite el evento de activación con el plan seleccionado', () => {
+    const gestor = gestorConEstado(EstadoGestor.PENDIENTE);
+    gestor.activar(PlanSuscripcion.PREMIUM, 'sus-1', t(2));
+    expect(gestor.extraerEventos()).toEqual([
+      new GestorActivado(gestor.id, t(2), PlanSuscripcion.PREMIUM, politica),
+    ]);
   });
 
   it('exige el nombre', () => {
@@ -98,81 +137,13 @@ describe('Gestor', () => {
     });
   });
 
-  it('al cambiar a Premium cierra la suscripción anterior y deja de tener límites', () => {
-    const gestor = nuevo();
-    const anterior = gestor.suscripcion;
-
-    gestor.cambiarPlan(PlanSuscripcion.PREMIUM, 'sus-2', t(5));
-
-    expect(anterior?.estado).toBe(EstadoSuscripcion.CANCELADA);
-    expect(anterior?.vigencia.fin).toEqual(t(5));
-    expect(gestor.suscripcion?.plan).toBe(PlanSuscripcion.PREMIUM);
-    expect(gestor.limites()).toBeNull();
-    expect(gestor.extraerEventos().map((e) => e.nombre)).toEqual([
-      'usuarios.gestor.plan-contratado',
-    ]);
-  });
-
-  it('no cambia al mismo plan que ya tiene', () => {
-    expect(() => nuevo().cambiarPlan(PlanSuscripcion.BASICO, 'sus-2', t(5))).toThrow(
-      MismoPlanError,
-    );
-  });
-
-  it('solo contrata un plan si no tiene una suscripción activa', () => {
-    const gestor = nuevo();
-    expect(() => gestor.contratarPlan(PlanSuscripcion.PREMIUM, 'sus-2', t(5))).toThrow(
-      SuscripcionActivaExistenteError,
-    );
-
-    gestor.suscripcion?.expirar(t(30));
-    gestor.contratarPlan(PlanSuscripcion.PREMIUM, 'sus-2', t(31));
-    expect(gestor.suscripcion?.estaActiva()).toBe(true);
-  });
-
-  it('actualiza la política de uso y emite el evento para alquileres', () => {
-    const gestor = nuevo();
-    const nueva = PoliticaUso.crear({
-      limiteDiarioMin: 90,
-      limiteSemanalMin: 300,
-      maxReservaMin: 20,
-    });
-
-    gestor.actualizarPolitica(nueva, t(2));
-
-    expect(gestor.politicaUso.equals(nueva)).toBe(true);
-    expect(gestor.extraerEventos().map((e) => e.nombre)).toEqual([
-      'usuarios.gestor.politica-uso-actualizada',
-    ]);
-  });
-
-  it('se suspende, se reactiva y se da de baja cancelando la suscripción', () => {
-    const gestor = nuevo();
-    gestor.suspender(t(2));
-    expect(() => gestor.cambiarPlan(PlanSuscripcion.PREMIUM, 'sus-2', t(3))).toThrow(
-      TransicionInvalidaError,
-    );
-
-    gestor.reactivar(t(3));
-    gestor.darDeBaja(t(4));
-
-    expect(gestor.estado).toBe(EstadoGestor.BAJA);
-    expect(gestor.suscripcion?.estado).toBe(EstadoSuscripcion.CANCELADA);
-    expect(() => gestor.suspender(t(5))).toThrow(TransicionInvalidaError);
-  });
-
-  it('una suscripción finalizada no se puede cancelar de nuevo', () => {
-    const gestor = nuevo();
-    gestor.suscripcion?.cancelar(t(2));
-    expect(() => gestor.suscripcion?.expirar(t(3))).toThrow(TransicionInvalidaError);
-  });
-
-  it('activar un gestor con plan Premium sin límites', () => {
+  it('activa un gestor con plan Premium sin límites', () => {
     const gestor = Gestor.registrar(datos(), t(1));
     gestor.activar(PlanSuscripcion.PREMIUM, 'sus-1', t(2));
 
     expect(gestor.estado).toBe(EstadoGestor.ACTIVO);
     expect(gestor.suscripcion?.plan).toBe(PlanSuscripcion.PREMIUM);
+    expect(gestor.limites()).toBeNull();
     expect(gestor.suscripcion?.estaActiva()).toBe(true);
   });
 });

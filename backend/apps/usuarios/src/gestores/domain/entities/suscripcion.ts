@@ -1,4 +1,4 @@
-import { Periodo, textoObligatorio, TransicionInvalidaError } from '@app/shared-kernel';
+import { Periodo, textoObligatorio } from '@app/shared-kernel';
 import { EstadoSuscripcion } from '../enums/estado-suscripcion';
 import { PlanSuscripcion } from '../enums/plan-suscripcion';
 import { PlanInvalidoError } from '../errors/gestor.errors';
@@ -49,21 +49,5 @@ export class Suscripcion {
 
   estaActiva(): boolean {
     return this.props.estado === EstadoSuscripcion.ACTIVA;
-  }
-
-  cancelar(ahora: Date): void {
-    this.finalizar(EstadoSuscripcion.CANCELADA, 'cancelar', ahora);
-  }
-
-  expirar(ahora: Date): void {
-    this.finalizar(EstadoSuscripcion.EXPIRADA, 'expirar', ahora);
-  }
-
-  private finalizar(estado: EstadoSuscripcion, operacion: string, ahora: Date): void {
-    if (!this.estaActiva()) {
-      throw new TransicionInvalidaError('Suscripcion', this.props.estado, operacion);
-    }
-    this.props.vigencia = this.props.vigencia.cerrar(ahora);
-    this.props.estado = estado;
   }
 }

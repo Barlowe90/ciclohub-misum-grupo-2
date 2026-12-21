@@ -3,20 +3,8 @@ import { Suscripcion } from '../entities/suscripcion';
 import { EstadoGestor } from '../enums/estado-gestor';
 import { LIMITES_PLAN, LimitesPlan, PlanSuscripcion } from '../enums/plan-suscripcion';
 import { TipoGestor } from '../enums/tipo-gestor';
-import {
-  CifInvalidoError,
-  MismoPlanError,
-  SuscripcionActivaExistenteError,
-} from '../errors/gestor.errors';
-import {
-  GestorActivado,
-  GestorDadoDeBaja,
-  GestorReactivado,
-  GestorRegistrado,
-  GestorSuspendido,
-  PlanContratado,
-  PoliticaUsoActualizada,
-} from '../events/gestor.events';
+import { CifInvalidoError } from '../errors/gestor.errors';
+import { GestorActivado, GestorRegistrado } from '../events/gestor.events';
 import { PoliticaUso } from '../value-objects/politica-uso';
 
 const FORMATO_CIF = /^[A-Z]\d{7}[A-Z0-9]$/;
@@ -39,8 +27,6 @@ export interface RegistrarGestorDatos {
   politicaUso: PoliticaUso;
 }
 
-const { PENDIENTE, ACTIVO, SUSPENDIDO, BAJA } = EstadoGestor;
-
 /** Organismo que contrata CicloHub (ayuntamiento, entidad urbanística…). */
 export class Gestor extends AggregateRoot {
   private constructor(private readonly props: GestorProps) {
@@ -57,7 +43,7 @@ export class Gestor extends AggregateRoot {
       nombre: textoObligatorio(datos.nombre, 'nombre'),
       cif,
       tipo: datos.tipo,
-      estado: PENDIENTE,
+      estado: EstadoGestor.PENDIENTE,
       suscripcion: null,
       politicaUso: datos.politicaUso,
     });
@@ -66,10 +52,10 @@ export class Gestor extends AggregateRoot {
   }
 
   activar(plan: PlanSuscripcion, suscripcionId: string, ahora: Date): void {
-    this.exigirEstado([PENDIENTE], 'activar');
+    this.exigirEstado([EstadoGestor.PENDIENTE], 'activar');
     const suscripcion = Suscripcion.iniciar(suscripcionId, plan, ahora);
     this.props.suscripcion = suscripcion;
-    this.props.estado = ACTIVO;
+    this.props.estado = EstadoGestor.ACTIVO;
     this.registrar(new GestorActivado(this.id, ahora, plan, this.politicaUso));
   }
 
@@ -106,7 +92,7 @@ export class Gestor extends AggregateRoot {
   }
 
   estaActivo(): boolean {
-    return this.props.estado === ACTIVO;
+    return this.props.estado === EstadoGestor.ACTIVO;
   }
 
   /** Límites del plan vigente; `null` si no tiene límites (Premium). */

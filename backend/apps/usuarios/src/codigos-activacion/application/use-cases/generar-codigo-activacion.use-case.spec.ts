@@ -1,3 +1,6 @@
+import { Periodo } from '@app/shared-kernel';
+import { Suscripcion } from '../../../gestores/domain/entities/suscripcion';
+import { EstadoSuscripcion } from '../../../gestores/domain/enums/estado-suscripcion';
 import { PlanSuscripcion } from '../../../gestores/domain/enums/plan-suscripcion';
 import { TipoGestor } from '../../../gestores/domain/enums/tipo-gestor';
 import { PoliticaUso } from '../../../gestores/domain/value-objects/politica-uso';
@@ -21,32 +24,30 @@ const GESTOR_ID = 'gestor-1';
 const CODIGO = 'ABCD-EFGH-JKMN';
 const OTRO_CODIGO = 'PQRS-TVWX-YZ23';
 
-const gestorCon = (estado: EstadoGestor): Gestor => {
-  const gestor = Gestor.registrar(
-    {
-      id: GESTOR_ID,
-      nombre: 'Ayuntamiento de Murcia',
-      cif: 'P3003000A',
-      tipo: TipoGestor.AYUNTAMIENTO,
-      politicaUso: PoliticaUso.crear({
-        limiteDiarioMin: 60,
-        limiteSemanalMin: 180,
-        maxReservaMin: 30,
-      }),
-    },
-    AHORA,
-  );
-  if (estado !== EstadoGestor.PENDIENTE) {
-    gestor.activar(PlanSuscripcion.BASICO, 'suscripcion-1', AHORA);
-  }
-  if (estado === EstadoGestor.SUSPENDIDO) {
-    gestor.suspender(AHORA);
-  }
-  if (estado === EstadoGestor.BAJA) {
-    gestor.darDeBaja(AHORA);
-  }
-  return gestor;
-};
+const gestorCon = (estado: EstadoGestor): Gestor =>
+  Gestor.reconstruir({
+    id: GESTOR_ID,
+    nombre: 'Ayuntamiento de Murcia',
+    cif: 'P3003000A',
+    tipo: TipoGestor.AYUNTAMIENTO,
+    estado,
+    suscripcion:
+      estado === EstadoGestor.PENDIENTE
+        ? null
+        : Suscripcion.reconstruir({
+            id: 'suscripcion-1',
+            plan: PlanSuscripcion.BASICO,
+            vigencia:
+              estado === EstadoGestor.BAJA ? Periodo.cerrado(AHORA, AHORA) : Periodo.abierto(AHORA),
+            estado:
+              estado === EstadoGestor.BAJA ? EstadoSuscripcion.CANCELADA : EstadoSuscripcion.ACTIVA,
+          }),
+    politicaUso: PoliticaUso.crear({
+      limiteDiarioMin: 60,
+      limiteSemanalMin: 180,
+      maxReservaMin: 30,
+    }),
+  });
 
 const codigoExistente = (): CodigoActivacion =>
   CodigoActivacion.emitir(
@@ -134,15 +135,18 @@ describe('GenerarCodigoActivacionUseCase', () => {
   });
 
   describe('gestor no válido', () => {
-    it('rechaza a un gestor inactivo sin generar ningún código', async () => {
-      buscarPorId.mockResolvedValue(gestorCon(EstadoGestor.SUSPENDIDO));
+    it.each([EstadoGestor.PENDIENTE, EstadoGestor.SUSPENDIDO, EstadoGestor.BAJA])(
+      'rechaza a un gestor %s sin generar ningún código',
+      async (estado) => {
+        buscarPorId.mockResolvedValue(gestorCon(estado));
 
-      await expect(casoDeUso.ejecutar({ gestorId: GESTOR_ID })).rejects.toThrow(
-        GestorNoActivoError,
-      );
-      expect(generar).not.toHaveBeenCalled();
-      expect(guardar).not.toHaveBeenCalled();
-    });
+        await expect(casoDeUso.ejecutar({ gestorId: GESTOR_ID })).rejects.toThrow(
+          GestorNoActivoError,
+        );
+        expect(generar).not.toHaveBeenCalled();
+        expect(guardar).not.toHaveBeenCalled();
+      },
+    );
 
     it('rechaza a un gestor que no existe sin generar ningún código', async () => {
       buscarPorId.mockResolvedValue(null);
