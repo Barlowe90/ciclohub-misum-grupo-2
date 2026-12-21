@@ -12,7 +12,7 @@ export interface SuscripcionProps {
 
 /** Entidad interna de Gestor. */
 export class Suscripcion {
-  private constructor(private props: SuscripcionProps) {}
+  private constructor(private readonly props: SuscripcionProps) {}
 
   static iniciar(id: string, plan: PlanSuscripcion, ahora: Date): Suscripcion {
     if (plan !== PlanSuscripcion.BASICO && plan !== PlanSuscripcion.PREMIUM) {
