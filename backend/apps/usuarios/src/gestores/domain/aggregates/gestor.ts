@@ -117,59 +117,6 @@ export class Gestor extends AggregateRoot {
     return LIMITES_PLAN[this.props.suscripcion.plan];
   }
 
-  /** Contrata un plan cuando la suscripción anterior ha expirado o se canceló. */
-  contratarPlan(plan: PlanSuscripcion, suscripcionId: string, ahora: Date = new Date()): void {
-    this.exigirEstado([ACTIVO], 'contratar un plan');
-    if (this.props.suscripcion?.estaActiva()) {
-      throw new SuscripcionActivaExistenteError(this.id);
-    }
-    this.props.suscripcion = Suscripcion.iniciar(suscripcionId, plan, ahora);
-    this.registrar(new PlanContratado(this.id, ahora, plan));
-  }
-
-  /**
-   * Cambia de plan cerrando la suscripción actual. Antes de pasar a Básico, la
-   * capa de aplicación debe comprobar en flota que no se superan sus límites.
-   */
-  cambiarPlan(plan: PlanSuscripcion, suscripcionId: string, ahora: Date = new Date()): void {
-    this.exigirEstado([ACTIVO], 'cambiar de plan');
-    if (this.props.suscripcion?.estaActiva() && this.props.suscripcion.plan === plan) {
-      throw new MismoPlanError(plan);
-    }
-    if (this.props.suscripcion?.estaActiva()) {
-      this.props.suscripcion.cancelar(ahora);
-    }
-    this.props.suscripcion = Suscripcion.iniciar(suscripcionId, plan, ahora);
-    this.registrar(new PlanContratado(this.id, ahora, plan));
-  }
-
-  actualizarPolitica(politica: PoliticaUso, ahora: Date = new Date()): void {
-    this.exigirEstado([ACTIVO, SUSPENDIDO], 'actualizar la política de uso');
-    this.props.politicaUso = politica;
-    this.registrar(new PoliticaUsoActualizada(this.id, ahora, politica));
-  }
-
-  suspender(ahora: Date = new Date()): void {
-    this.exigirEstado([ACTIVO], 'suspender');
-    this.props.estado = SUSPENDIDO;
-    this.registrar(new GestorSuspendido(this.id, ahora));
-  }
-
-  reactivar(ahora: Date = new Date()): void {
-    this.exigirEstado([SUSPENDIDO], 'reactivar');
-    this.props.estado = ACTIVO;
-    this.registrar(new GestorReactivado(this.id, ahora));
-  }
-
-  darDeBaja(ahora: Date = new Date()): void {
-    this.exigirEstado([ACTIVO, SUSPENDIDO], 'dar de baja');
-    if (this.props.suscripcion?.estaActiva()) {
-      this.props.suscripcion.cancelar(ahora);
-    }
-    this.props.estado = BAJA;
-    this.registrar(new GestorDadoDeBaja(this.id, ahora));
-  }
-
   private exigirEstado(permitidos: EstadoGestor[], operacion: string): void {
     if (!permitidos.includes(this.props.estado)) {
       throw new TransicionInvalidaError('Gestor', this.props.estado, operacion);
