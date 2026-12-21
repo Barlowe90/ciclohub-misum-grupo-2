@@ -4,5 +4,6 @@ import { Gestor } from '../aggregates/gestor';
 export abstract class GestorRepository {
   abstract buscarPorId(id: string): Promise<Gestor | null>;
   abstract buscarPorCif(cif: string): Promise<Gestor | null>;
+  abstract guardarActivacion(gestor: Gestor): Promise<void>;
   abstract guardar(gestor: Gestor): Promise<void>;
 }

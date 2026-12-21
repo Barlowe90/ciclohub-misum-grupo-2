@@ -1,4 +1,5 @@
 export const EstadoGestor = {
+  PENDIENTE: 'PENDIENTE',
   ACTIVO: 'ACTIVO',
   SUSPENDIDO: 'SUSPENDIDO',
   BAJA: 'BAJA',

@@ -1,6 +1,9 @@
 @baseUrl = http://localhost:8080/api
 @adminEmail = email
 @adminPassword = pw
+# Sustituir por dos UUID de gestores PENDIENTES distintos.
+@gestorBasico = 550e8400-e29b-41d4-a716-446655440000
+@gestorPremium = 550e8400-e29b-41d4-a716-446655440001
 
 ### Obtener token de administrador
 # @name loginAdmin
@@ -12,127 +15,80 @@ Content-Type: application/json
   "password": "{{adminPassword}}"
 }
 
-### HU-07 - Activar gestor con plan Básico
-### Resultado esperado: 201 Created
+### SCRUM-28 - Activar con plan Básico (200)
 POST {{baseUrl}}/gestores/activar
 Content-Type: application/json
 Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
 
 {
-  "nombre": "Ayuntamiento de Murcia",
-  "cif": "P3003000A",
-  "tipo": "AYUNTAMIENTO",
-  "plan": "BASICO",
-  "politicaUso": {
-    "limiteDiarioMin": 60,
-    "limiteSemanalMin": 180,
-    "maxReservaMin": 30
-  }
+  "gestorId": "{{gestorBasico}}",
+  "plan": "BASICO"
 }
 
-### HU-07 - Activar gestor con plan Premium
-### Resultado esperado: 201 Created
+### SCRUM-28 - Activar con plan Premium (200)
 POST {{baseUrl}}/gestores/activar
 Content-Type: application/json
 Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
 
 {
-  "nombre": "Ayuntamiento de Cartagena",
-  "cif": "P3001600B",
-  "tipo": "AYUNTAMIENTO",
-  "plan": "PREMIUM",
-  "politicaUso": {
-    "limiteDiarioMin": 60,
-    "limiteSemanalMin": 180,
-    "maxReservaMin": 30
-  }
+  "gestorId": "{{gestorPremium}}",
+  "plan": "PREMIUM"
 }
 
-### HU-07 - Activación con plan inválido
-### Resultado esperado: 400 Bad Request
+### SCRUM-28 - Plan inválido (400)
 POST {{baseUrl}}/gestores/activar
 Content-Type: application/json
 Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
 
 {
-  "nombre": "Gestor de prueba",
-  "cif": "P3004000C",
-  "tipo": "OTRO",
-  "plan": "GOLD",
-  "politicaUso": {
-    "limiteDiarioMin": 60,
-    "limiteSemanalMin": 180,
-    "maxReservaMin": 30
-  }
+  "gestorId": "{{gestorBasico}}",
+  "plan": "GOLD"
 }
 
-### HU-07 - Activación sin plan
-### Resultado esperado: 400 Bad Request
+### SCRUM-28 - Sin plan (400)
 POST {{baseUrl}}/gestores/activar
 Content-Type: application/json
 Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
 
 {
-  "nombre": "Gestor de prueba",
-  "cif": "P3004000C",
-  "tipo": "OTRO",
-  "politicaUso": {
-    "limiteDiarioMin": 60,
-    "limiteSemanalMin": 180,
-    "maxReservaMin": 30
-  }
+  "gestorId": "{{gestorBasico}}"
 }
 
-### HU-07 - Activación sin autenticación
-### Resultado esperado: 401 Unauthorized
+### SCRUM-28 - Sin autenticación (401)
 POST {{baseUrl}}/gestores/activar
 Content-Type: application/json
 
 {
-  "nombre": "Gestor de prueba",
-  "cif": "P3004000C",
-  "tipo": "OTRO",
-  "plan": "BASICO",
-  "politicaUso": {
-    "limiteDiarioMin": 60,
-    "limiteSemanalMin": 180,
-    "maxReservaMin": 30
-  }
+  "gestorId": "{{gestorBasico}}",
+  "plan": "BASICO"
 }
 
-### HU-07 - Activación con token inválido
-### Resultado esperado: 401 Unauthorized
+### SCRUM-28 - Token inválido (401)
 POST {{baseUrl}}/gestores/activar
 Content-Type: application/json
-Authorization: Bearer token-invalido
+Authorization: Bearer invalido
 
 {
-  "nombre": "Gestor de prueba",
-  "cif": "P3004000C",
-  "tipo": "OTRO",
-  "plan": "BASICO",
-  "politicaUso": {
-    "limiteDiarioMin": 60,
-    "limiteSemanalMin": 180,
-    "maxReservaMin": 30
-  }
+  "gestorId": "{{gestorBasico}}",
+  "plan": "BASICO"
 }
 
-### HU-07 - Activación de gestor duplicado
-### Resultado esperado: 409 Conflict
-### Ejecutar después de la primera activación Básica
+### SCRUM-28 - Gestor inexistente (404)
 POST {{baseUrl}}/gestores/activar
 Content-Type: application/json
 Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
 
 {
-  "nombre": "Ayuntamiento de Murcia",
-  "cif": "P3003000A",
-  "tipo": "AYUNTAMIENTO",
-  "plan": "BASICO",
-  "politicaUso": {
-    "limiteDiarioMin": 60,
-    "limiteSemanalMin": 180,
-    "maxReservaMin": 30
-  }
+  "gestorId": "550e8400-e29b-41d4-a716-446655449999",
+  "plan": "BASICO"
+}
+
+### SCRUM-28 - Repetir la primera activación (409)
+POST {{baseUrl}}/gestores/activar
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "gestorId": "{{gestorBasico}}",
+  "plan": "PREMIUM"
 }

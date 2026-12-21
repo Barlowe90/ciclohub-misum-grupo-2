@@ -1,9 +1,12 @@
-import { DomainError } from '@app/shared-kernel';
+import { DomainError, TransicionInvalidaError } from '@app/shared-kernel';
 import {
   BadRequestException,
   Body,
   ConflictException,
   Controller,
+  HttpCode,
+  HttpStatus,
+  NotFoundException,
   Post,
   UseGuards,
   UsePipes,
@@ -17,7 +20,7 @@ import {
   ActivarGestorUseCase,
   GestorActivado,
 } from '../../../application/use-cases/activar-gestor.use-case';
-import { GestorYaRegistradoError } from '../../../domain/errors/gestor.errors';
+import { GestorNoEncontradoError } from '../../../domain/errors/gestor.errors';
 import { ActivarGestorDto } from '../dto/activar-gestor.dto';
 
 @Controller('gestores')
@@ -27,6 +30,7 @@ export class GestoresController {
   constructor(private readonly activarGestor: ActivarGestorUseCase) {}
 
   @Post('activar')
+  @HttpCode(HttpStatus.OK)
   @UsePipes(
     new ValidationPipe({
       transform: true,
@@ -38,7 +42,11 @@ export class GestoresController {
     try {
       return await this.activarGestor.ejecutar(dto);
     } catch (error) {
-      if (error instanceof GestorYaRegistradoError) {
+      if (error instanceof GestorNoEncontradoError) {
+        throw new NotFoundException(error.message);
+      }
+
+      if (error instanceof TransicionInvalidaError) {
         throw new ConflictException(error.message);
       }
 

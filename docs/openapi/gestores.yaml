@@ -21,8 +21,8 @@ paths:
       summary: Activar un gestor
       operationId: activarGestor
       description: |
-        Registra un gestor en estado ACTIVO y le asigna
-        una suscripción activa con el plan Básico o Premium.
+        Activa un gestor existente en estado PENDIENTE y le asigna su primera
+        suscripción. Conserva su identidad, datos y política de uso.
 
         Requiere autenticación mediante JWT y rol ADMIN.
 
@@ -36,17 +36,11 @@ paths:
             schema:
               $ref: '#/components/schemas/ActivarGestorRequest'
             example:
-              nombre: Ayuntamiento de Murcia
-              cif: P3003000A
-              tipo: AYUNTAMIENTO
+              gestorId: 550e8400-e29b-41d4-a716-446655440000
               plan: BASICO
-              politicaUso:
-                limiteDiarioMin: 60
-                limiteSemanalMin: 180
-                maxReservaMin: 30
 
       responses:
-        '201':
+        '200':
           description: Gestor activado correctamente
           content:
             application/json:
@@ -97,8 +91,15 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+        '404':
+          description: El gestor no existe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
         '409':
-          description: Ya existe un gestor con el CIF indicado
+          description: El gestor no está pendiente de activación
           content:
             application/json:
               schema:
@@ -116,66 +117,21 @@ components:
       type: object
       additionalProperties: false
       required:
-        - nombre
-        - cif
-        - tipo
+        - gestorId
         - plan
-        - politicaUso
       properties:
-        nombre:
+        gestorId:
           type: string
-          maxLength: 150
-          pattern: '\S'
-          example: Ayuntamiento de Murcia
-
-        cif:
-          type: string
-          description: CIF único del organismo gestor. Se normaliza a mayúsculas.
-          pattern: '^\s*[A-Za-z][0-9]{7}[A-Za-z0-9]\s*$'
-          example: P3003000A
-
-        tipo:
-          type: string
-          enum:
-            - AYUNTAMIENTO
-            - ENTIDAD_URBANISTICA
-            - OTRO
-
+          format: uuid
+          description: Identificador del gestor pendiente de activación.
         plan:
           $ref: '#/components/schemas/PlanSuscripcion'
-
-        politicaUso:
-          $ref: '#/components/schemas/PoliticaUso'
 
     PlanSuscripcion:
       type: string
       enum:
         - BASICO
         - PREMIUM
-
-    PoliticaUso:
-      type: object
-      additionalProperties: false
-      required:
-        - limiteDiarioMin
-        - limiteSemanalMin
-        - maxReservaMin
-      properties:
-        limiteDiarioMin:
-          type: integer
-          minimum: 1
-          example: 60
-
-        limiteSemanalMin:
-          type: integer
-          minimum: 1
-          description: No puede ser inferior al límite diario.
-          example: 180
-
-        maxReservaMin:
-          type: integer
-          minimum: 1
-          example: 30
 
     GestorActivado:
       type: object

@@ -29,3 +29,9 @@ export class GestorYaRegistradoError extends DomainError {
     super(`Ya existe un gestor con el CIF ${cif}`);
   }
 }
+
+export class GestorNoEncontradoError extends DomainError {
+  constructor(id: string) {
+    super(`No existe el gestor ${id}`);
+  }
+}

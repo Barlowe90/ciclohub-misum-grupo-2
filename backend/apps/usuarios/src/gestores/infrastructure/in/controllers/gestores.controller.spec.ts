@@ -1,3 +1,6 @@
+import { TipoGestor } from '../../../domain/enums/tipo-gestor';
+import { Gestor } from '../../../domain/aggregates/gestor';
+import { PoliticaUso } from '../../../domain/value-objects/politica-uso';
 import { INestApplication } from '@nestjs/common';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -12,28 +15,34 @@ import { PlanSuscripcion } from '../../../domain/enums/plan-suscripcion';
 import { GestoresController } from './gestores.controller';
 
 const solicitud = {
-  nombre: 'Ayuntamiento de Murcia',
-  cif: 'P3003000A',
-  tipo: 'AYUNTAMIENTO',
-  plan: 'BASICO',
-  politicaUso: {
-    limiteDiarioMin: 60,
-    limiteSemanalMin: 180,
-    maxReservaMin: 30,
-  },
+  gestorId: '550e8400-e29b-41d4-a716-446655440000',
+  plan: PlanSuscripcion.BASICO,
 };
+
+const pendiente = () =>
+  Gestor.registrar({
+    id: solicitud.gestorId,
+    nombre: 'Ayuntamiento de Murcia',
+    cif: 'P3003000A',
+    tipo: TipoGestor.AYUNTAMIENTO,
+    politicaUso: PoliticaUso.crear({
+      limiteDiarioMin: 60,
+      limiteSemanalMin: 180,
+      maxReservaMin: 30,
+    }),
+  });
 
 describe('GestoresController', () => {
   let app: INestApplication<App>;
   let jwtService: JwtService;
   let token: string;
 
-  let guardar: jest.MockedFunction<GestorRepository['guardar']>;
-  let buscarPorCif: jest.MockedFunction<GestorRepository['buscarPorCif']>;
+  let guardarActivacion: jest.MockedFunction<GestorRepository['guardarActivacion']>;
+  let buscarPorId: jest.MockedFunction<GestorRepository['buscarPorId']>;
 
   beforeEach(async () => {
-    guardar = jest.fn().mockResolvedValue(undefined);
-    buscarPorCif = jest.fn().mockResolvedValue(null);
+    guardarActivacion = jest.fn().mockResolvedValue(undefined);
+    buscarPorId = jest.fn().mockResolvedValue(pendiente());
 
     const modulo = await Test.createTestingModule({
       imports: [
@@ -51,9 +60,10 @@ describe('GestoresController', () => {
         {
           provide: GestorRepository,
           useValue: {
-            guardar,
-            buscarPorCif,
-            buscarPorId: jest.fn().mockResolvedValue(null),
+            guardarActivacion,
+            buscarPorId,
+            buscarPorCif: jest.fn(),
+            guardar: jest.fn(),
           },
         },
       ],
@@ -74,18 +84,18 @@ describe('GestoresController', () => {
     await app.close();
   });
 
-  it('activa un gestor con plan Básico y devuelve 201', async () => {
+  it('activa un gestor con plan Básico y devuelve 200', async () => {
     await request(app.getHttpServer())
       .post('/gestores/activar')
       .set('Authorization', `Bearer ${token}`)
       .send(solicitud)
-      .expect(201);
+      .expect(200);
 
-    expect(guardar).toHaveBeenCalledTimes(1);
+    expect(guardarActivacion).toHaveBeenCalledTimes(1);
 
-    const gestor = guardar.mock.calls[0][0];
+    const gestor = guardarActivacion.mock.calls[0][0];
 
-    expect(gestor.suscripcion.plan).toBe(PlanSuscripcion.BASICO);
+    expect(gestor.suscripcion?.plan).toBe(PlanSuscripcion.BASICO);
     expect(gestor.limites()).toEqual({
       maxEstaciones: 10,
       maxBicicletas: 100,
@@ -93,16 +103,16 @@ describe('GestoresController', () => {
     });
   });
 
-  it('activa un gestor con plan Premium y devuelve 201', async () => {
+  it('activa un gestor con plan Premium y devuelve 200', async () => {
     await request(app.getHttpServer())
       .post('/gestores/activar')
       .set('Authorization', `Bearer ${token}`)
       .send({ ...solicitud, plan: 'PREMIUM' })
-      .expect(201);
+      .expect(200);
 
-    const gestor = guardar.mock.calls[0][0];
+    const gestor = guardarActivacion.mock.calls[0][0];
 
-    expect(gestor.suscripcion.plan).toBe(PlanSuscripcion.PREMIUM);
+    expect(gestor.suscripcion?.plan).toBe(PlanSuscripcion.PREMIUM);
     expect(gestor.limites()).toBeNull();
   });
 
@@ -113,13 +123,13 @@ describe('GestoresController', () => {
       .send({ ...solicitud, plan })
       .expect(400);
 
-    expect(guardar).not.toHaveBeenCalled();
+    expect(guardarActivacion).not.toHaveBeenCalled();
   });
 
   it('rechaza una solicitud sin token', async () => {
     await request(app.getHttpServer()).post('/gestores/activar').send(solicitud).expect(401);
 
-    expect(guardar).not.toHaveBeenCalled();
+    expect(guardarActivacion).not.toHaveBeenCalled();
   });
 
   it('rechaza un token inválido', async () => {
@@ -129,7 +139,7 @@ describe('GestoresController', () => {
       .send(solicitud)
       .expect(401);
 
-    expect(guardar).not.toHaveBeenCalled();
+    expect(guardarActivacion).not.toHaveBeenCalled();
   });
 
   it('rechaza un token caducado', async () => {
@@ -144,7 +154,7 @@ describe('GestoresController', () => {
       .send(solicitud)
       .expect(401);
 
-    expect(guardar).not.toHaveBeenCalled();
+    expect(guardarActivacion).not.toHaveBeenCalled();
   });
 
   it('rechaza un usuario sin permisos de administrador', async () => {
@@ -159,27 +169,41 @@ describe('GestoresController', () => {
       .send(solicitud)
       .expect(403);
 
-    expect(guardar).not.toHaveBeenCalled();
+    expect(guardarActivacion).not.toHaveBeenCalled();
   });
 
-  it('rechaza un gestor con CIF duplicado', async () => {
+  it('devuelve 404 para un gestor inexistente', async () => {
+    buscarPorId.mockResolvedValue(null);
     await request(app.getHttpServer())
       .post('/gestores/activar')
       .set('Authorization', `Bearer ${token}`)
       .send(solicitud)
-      .expect(201);
+      .expect(404);
+    expect(guardarActivacion).not.toHaveBeenCalled();
+  });
 
-    const gestor = guardar.mock.calls[0][0];
-
-    guardar.mockClear();
-    buscarPorCif.mockResolvedValue(gestor);
-
+  it('devuelve 409 si ya se activó', async () => {
+    const gestor = pendiente();
+    gestor.activar(PlanSuscripcion.BASICO, 'sus-1', new Date());
+    buscarPorId.mockResolvedValue(gestor);
     await request(app.getHttpServer())
       .post('/gestores/activar')
       .set('Authorization', `Bearer ${token}`)
       .send(solicitud)
       .expect(409);
+    expect(guardarActivacion).not.toHaveBeenCalled();
+  });
 
-    expect(guardar).not.toHaveBeenCalled();
+  it.each([
+    { plan: 'BASICO' },
+    { ...solicitud, gestorId: 'abc' },
+    { ...solicitud, nombre: 'Otro' },
+  ])('rechaza datos de activación incorrectos %j', async (datos) => {
+    await request(app.getHttpServer())
+      .post('/gestores/activar')
+      .set('Authorization', `Bearer ${token}`)
+      .send(datos)
+      .expect(400);
+    expect(buscarPorId).not.toHaveBeenCalled();
   });
 });

@@ -28,8 +28,6 @@ const gestorCon = (estado: EstadoGestor): Gestor => {
       nombre: 'Ayuntamiento de Murcia',
       cif: 'P3003000A',
       tipo: TipoGestor.AYUNTAMIENTO,
-      plan: PlanSuscripcion.BASICO,
-      suscripcionId: 'suscripcion-1',
       politicaUso: PoliticaUso.crear({
         limiteDiarioMin: 60,
         limiteSemanalMin: 180,
@@ -38,6 +36,9 @@ const gestorCon = (estado: EstadoGestor): Gestor => {
     },
     AHORA,
   );
+  if (estado !== EstadoGestor.PENDIENTE) {
+    gestor.activar(PlanSuscripcion.BASICO, 'suscripcion-1', AHORA);
+  }
   if (estado === EstadoGestor.SUSPENDIDO) {
     gestor.suspender(AHORA);
   }
@@ -68,7 +69,7 @@ describe('GenerarCodigoActivacionUseCase', () => {
     generar = jest.fn().mockReturnValueOnce(CODIGO).mockReturnValueOnce(OTRO_CODIGO);
     calcular = jest.fn((codigo: string) => `hash(${codigo})`);
     casoDeUso = new GenerarCodigoActivacionUseCase(
-      { buscarPorId, buscarPorCif: jest.fn(), guardar: jest.fn() },
+      { buscarPorId, buscarPorCif: jest.fn(), guardarActivacion: jest.fn(), guardar: jest.fn() },
       { buscarPorId: jest.fn(), buscarPorHash, guardar },
       { generar },
       { calcular },

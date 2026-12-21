@@ -11,14 +11,16 @@ const aDominio = (fila: GestorEntity): Gestor =>
     cif: fila.cif,
     tipo: fila.tipo,
     estado: fila.estado,
-    suscripcion: Suscripcion.reconstruir({
-      id: fila.suscripcion.id,
-      plan: fila.suscripcion.plan,
-      estado: fila.suscripcion.estado,
-      vigencia: fila.suscripcion.fin
-        ? Periodo.cerrado(fila.suscripcion.inicio, fila.suscripcion.fin)
-        : Periodo.abierto(fila.suscripcion.inicio),
-    }),
+    suscripcion:
+      fila.suscripcion &&
+      Suscripcion.reconstruir({
+        id: fila.suscripcion.id,
+        plan: fila.suscripcion.plan,
+        estado: fila.suscripcion.estado,
+        vigencia: fila.suscripcion.fin
+          ? Periodo.cerrado(fila.suscripcion.inicio, fila.suscripcion.fin)
+          : Periodo.abierto(fila.suscripcion.inicio),
+      }),
     politicaUso: PoliticaUso.crear({
       limiteDiarioMin: fila.limiteDiarioMin,
       limiteSemanalMin: fila.limiteSemanalMin,
@@ -35,7 +37,7 @@ const aPersistencia = (gestor: Gestor): GestorEntity => ({
   limiteDiarioMin: gestor.politicaUso.limiteDiarioMin,
   limiteSemanalMin: gestor.politicaUso.limiteSemanalMin,
   maxReservaMin: gestor.politicaUso.maxReservaMin,
-  suscripcion: {
+  suscripcion: gestor.suscripcion && {
     id: gestor.suscripcion.id,
     plan: gestor.suscripcion.plan,
     estado: gestor.suscripcion.estado,
