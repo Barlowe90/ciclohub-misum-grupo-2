@@ -44,7 +44,7 @@ const { ACTIVO, SUSPENDIDO, BAJA } = EstadoGestor;
 
 /** Organismo que contrata CicloHub (ayuntamiento, entidad urbanística…). */
 export class Gestor extends AggregateRoot {
-  private constructor(private props: GestorProps) {
+  private constructor(private readonly props: GestorProps) {
     super();
   }
 
