@@ -1,4 +1,4 @@
-import { TransicionInvalidaError } from '@app/shared-kernel';
+import { Either, left, right, TransicionInvalidaError } from '@app/shared-kernel';
 import { EstadoGestor } from '../../../domain/enums/estado-gestor';
 import { SuscripcionEntity } from './suscripcion.entity';
 import { Injectable } from '@nestjs/common';
@@ -37,24 +37,33 @@ export class TypeOrmGestorRepository extends GestorRepository {
     return fila ? GestorMapper.aDominio(fila) : null;
   }
 
-  async guardarActivacion(gestor: Gestor): Promise<void> {
+  async guardarActivacion(gestor: Gestor): Promise<Either<TransicionInvalidaError, void>> {
     const { id, estado, suscripcion } = GestorMapper.aEntidad(gestor);
     if (estado !== EstadoGestor.ACTIVO || !suscripcion) {
-      throw new TransicionInvalidaError('Gestor', estado, 'guardar activación');
+      return left(new TransicionInvalidaError('Gestor', estado, 'guardar activación'));
     }
 
-    await this.repositorio.manager.transaction(async (manager) => {
-      await manager.insert(SuscripcionEntity, suscripcion);
-      // Solo una petición puede completar la transición. Si falla, se revierte la inserción.
-      const resultado = await manager.update(
-        GestorEntity,
-        { id, estado: EstadoGestor.PENDIENTE },
-        { estado, suscripcion: { id: suscripcion.id } },
-      );
-      if (resultado.affected !== 1) {
-        throw new TransicionInvalidaError('Gestor', 'no pendiente', 'activar');
+    try {
+      await this.repositorio.manager.transaction(async (manager) => {
+        await manager.insert(SuscripcionEntity, suscripcion);
+        // Solo una petición puede completar la transición.
+        const resultado = await manager.update(
+          GestorEntity,
+          { id, estado: EstadoGestor.PENDIENTE },
+          { estado, suscripcion: { id: suscripcion.id } },
+        );
+        if (resultado.affected !== 1) {
+          // TypeORM necesita una excepción para revertir también la inserción.
+          throw new TransicionInvalidaError('Gestor', 'no pendiente', 'activar');
+        }
+      });
+      return right(undefined);
+    } catch (error) {
+      if (error instanceof TransicionInvalidaError) {
+        return left(error);
       }
-    });
+      throw error;
+    }
   }
 
   async guardar(gestor: Gestor): Promise<void> {

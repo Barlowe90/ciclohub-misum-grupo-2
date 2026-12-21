@@ -1,3 +1,4 @@
+import { left, right, TransicionInvalidaError } from '@app/shared-kernel';
 import { TipoGestor } from '../../../domain/enums/tipo-gestor';
 import { Gestor } from '../../../domain/aggregates/gestor';
 import { PoliticaUso } from '../../../domain/value-objects/politica-uso';
@@ -41,7 +42,7 @@ describe('GestoresController', () => {
   let buscarPorId: jest.MockedFunction<GestorRepository['buscarPorId']>;
 
   beforeEach(async () => {
-    guardarActivacion = jest.fn().mockResolvedValue(undefined);
+    guardarActivacion = jest.fn().mockResolvedValue(right(undefined));
     buscarPorId = jest.fn().mockResolvedValue(pendiente());
 
     const modulo = await Test.createTestingModule({
@@ -184,7 +185,7 @@ describe('GestoresController', () => {
 
   it('devuelve 409 si ya se activó', async () => {
     const gestor = pendiente();
-    gestor.activar(PlanSuscripcion.BASICO, 'sus-1', new Date());
+    expect(gestor.activar(PlanSuscripcion.BASICO, 'sus-1', new Date()).isRight()).toBe(true);
     buscarPorId.mockResolvedValue(gestor);
     await request(app.getHttpServer())
       .post('/gestores/activar')
@@ -192,6 +193,17 @@ describe('GestoresController', () => {
       .send(solicitud)
       .expect(409);
     expect(guardarActivacion).not.toHaveBeenCalled();
+  });
+
+  it('devuelve 409 si el repositorio rechaza una activación concurrente', async () => {
+    guardarActivacion.mockResolvedValue(
+      left(new TransicionInvalidaError('Gestor', 'no pendiente', 'activar')),
+    );
+    await request(app.getHttpServer())
+      .post('/gestores/activar')
+      .set('Authorization', `Bearer ${token}`)
+      .send(solicitud)
+      .expect(409);
   });
 
   it.each([

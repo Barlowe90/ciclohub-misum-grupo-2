@@ -1,4 +1,9 @@
-import { DatoObligatorioError, Periodo, TransicionInvalidaError } from '@app/shared-kernel';
+import {
+  DatoObligatorioError,
+  Periodo,
+  PeriodoInvalidoError,
+  TransicionInvalidaError,
+} from '@app/shared-kernel';
 import { EstadoGestor } from '../enums/estado-gestor';
 import { EstadoSuscripcion } from '../enums/estado-suscripcion';
 import { PlanSuscripcion } from '../enums/plan-suscripcion';
@@ -27,7 +32,7 @@ const datos = (cambios: Partial<RegistrarGestorDatos> = {}): RegistrarGestorDato
 
 const nuevo = (): Gestor => {
   const gestor = Gestor.registrar(datos(), t(1));
-  gestor.activar(PlanSuscripcion.BASICO, 'sus-1', t(1));
+  expect(gestor.activar(PlanSuscripcion.BASICO, 'sus-1', t(1)).isRight()).toBe(true);
   gestor.extraerEventos();
   return gestor;
 };
@@ -60,7 +65,7 @@ describe('Gestor', () => {
     expect(gestor.estado).toBe(EstadoGestor.PENDIENTE);
     expect(gestor.suscripcion).toBeNull();
     expect(gestor.estaActivo()).toBe(false);
-    gestor.activar(PlanSuscripcion.BASICO, 'sus-1', t(1));
+    expect(gestor.activar(PlanSuscripcion.BASICO, 'sus-1', t(1)).isRight()).toBe(true);
     expect(gestor.estado).toBe(EstadoGestor.ACTIVO);
     expect(gestor.cif).toBe('P3003000A');
     expect(gestor.suscripcion?.estaActiva()).toBe(true);
@@ -80,9 +85,9 @@ describe('Gestor', () => {
     (estado) => {
       const gestor = gestorConEstado(estado);
       const anterior = gestor.suscripcion;
-      expect(() => gestor.activar(PlanSuscripcion.PREMIUM, 'sus-2', t(3))).toThrow(
-        TransicionInvalidaError,
-      );
+      const resultado = gestor.activar(PlanSuscripcion.PREMIUM, 'sus-2', t(3));
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(TransicionInvalidaError);
       expect(gestor.estado).toBe(estado);
       expect(gestor.suscripcion).toBe(anterior);
       expect(gestor.extraerEventos()).toEqual([]);
@@ -109,9 +114,23 @@ describe('Gestor', () => {
   it('un plan inválido mantiene al gestor pendiente y sin suscripción', () => {
     const gestor = gestorConEstado(EstadoGestor.PENDIENTE);
 
-    expect(() => gestor.activar('GOLD' as PlanSuscripcion, 'sus-1', t(2))).toThrow(
-      PlanInvalidoError,
-    );
+    const resultado = gestor.activar('GOLD' as PlanSuscripcion, 'sus-1', t(2));
+    expect(resultado.isLeft()).toBe(true);
+    expect(resultado.value).toBeInstanceOf(PlanInvalidoError);
+    expect(gestor.estado).toBe(EstadoGestor.PENDIENTE);
+    expect(gestor.suscripcion).toBeNull();
+    expect(gestor.extraerEventos()).toEqual([]);
+  });
+
+  it.each([
+    { id: ' ', ahora: t(2), error: DatoObligatorioError },
+    { id: 'sus-1', ahora: new Date(NaN), error: PeriodoInvalidoError },
+  ])('conserva el estado si la suscripción no es válida (%j)', ({ id, ahora, error }) => {
+    const gestor = gestorConEstado(EstadoGestor.PENDIENTE);
+    const resultado = gestor.activar(PlanSuscripcion.BASICO, id, ahora);
+
+    expect(resultado.isLeft()).toBe(true);
+    expect(resultado.value).toBeInstanceOf(error);
     expect(gestor.estado).toBe(EstadoGestor.PENDIENTE);
     expect(gestor.suscripcion).toBeNull();
     expect(gestor.extraerEventos()).toEqual([]);
@@ -119,7 +138,7 @@ describe('Gestor', () => {
 
   it('emite el evento de activación con el plan seleccionado', () => {
     const gestor = gestorConEstado(EstadoGestor.PENDIENTE);
-    gestor.activar(PlanSuscripcion.PREMIUM, 'sus-1', t(2));
+    expect(gestor.activar(PlanSuscripcion.PREMIUM, 'sus-1', t(2)).isRight()).toBe(true);
     expect(gestor.extraerEventos()).toEqual([
       new GestorActivado(gestor.id, t(2), PlanSuscripcion.PREMIUM, politica),
     ]);
@@ -139,7 +158,7 @@ describe('Gestor', () => {
 
   it('activa un gestor con plan Premium sin límites', () => {
     const gestor = Gestor.registrar(datos(), t(1));
-    gestor.activar(PlanSuscripcion.PREMIUM, 'sus-1', t(2));
+    expect(gestor.activar(PlanSuscripcion.PREMIUM, 'sus-1', t(2)).isRight()).toBe(true);
 
     expect(gestor.estado).toBe(EstadoGestor.ACTIVO);
     expect(gestor.suscripcion?.plan).toBe(PlanSuscripcion.PREMIUM);

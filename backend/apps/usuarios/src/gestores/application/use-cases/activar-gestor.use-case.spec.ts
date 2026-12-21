@@ -1,3 +1,4 @@
+import { left, right, TransicionInvalidaError } from '@app/shared-kernel';
 import { Gestor } from '../../domain/aggregates/gestor';
 import { PoliticaUso } from '../../domain/value-objects/politica-uso';
 import { EstadoGestor } from '../../domain/enums/estado-gestor';
@@ -32,7 +33,7 @@ describe('ActivarGestorUseCase', () => {
 
   beforeEach(() => {
     buscarPorId = jest.fn().mockResolvedValue(pendiente());
-    guardarActivacion = jest.fn().mockResolvedValue(undefined);
+    guardarActivacion = jest.fn().mockResolvedValue(right(undefined));
 
     casoDeUso = new ActivarGestorUseCase(
       {
@@ -48,13 +49,15 @@ describe('ActivarGestorUseCase', () => {
   it('activa un gestor con el plan Básico', async () => {
     const resultado = await casoDeUso.ejecutar(solicitud);
 
-    expect(resultado.estado).toBe(EstadoGestor.ACTIVO);
-    expect(resultado.plan).toBe(PlanSuscripcion.BASICO);
-
-    expect(resultado.limites).toEqual({
-      maxEstaciones: 10,
-      maxBicicletas: 100,
-      anclajesPorEstacion: 10,
+    expect(resultado.isRight()).toBe(true);
+    expect(resultado.value).toMatchObject({
+      estado: EstadoGestor.ACTIVO,
+      plan: PlanSuscripcion.BASICO,
+      limites: {
+        maxEstaciones: 10,
+        maxBicicletas: 100,
+        anclajesPorEstacion: 10,
+      },
     });
 
     expect(guardarActivacion).toHaveBeenCalledTimes(1);
@@ -66,9 +69,12 @@ describe('ActivarGestorUseCase', () => {
       plan: PlanSuscripcion.PREMIUM,
     });
 
-    expect(resultado.estado).toBe(EstadoGestor.ACTIVO);
-    expect(resultado.plan).toBe(PlanSuscripcion.PREMIUM);
-    expect(resultado.limites).toBeNull();
+    expect(resultado.isRight()).toBe(true);
+    expect(resultado.value).toMatchObject({
+      estado: EstadoGestor.ACTIVO,
+      plan: PlanSuscripcion.PREMIUM,
+      limites: null,
+    });
     expect(guardarActivacion).toHaveBeenCalledTimes(1);
   });
 
@@ -78,23 +84,51 @@ describe('ActivarGestorUseCase', () => {
     const resultado = await casoDeUso.ejecutar(solicitud);
     expect(buscarPorId).toHaveBeenCalledWith(solicitud.gestorId);
     expect(guardarActivacion.mock.calls[0][0]).toBe(gestor);
-    expect(resultado.id).toBe(gestor.id);
+    expect(resultado.isRight()).toBe(true);
+    expect(resultado.value).toMatchObject({ id: gestor.id });
   });
 
   it('no crea gestores inexistentes', async () => {
     buscarPorId.mockResolvedValue(null);
-    await expect(casoDeUso.ejecutar(solicitud)).rejects.toThrow(GestorNoEncontradoError);
+    const resultado = await casoDeUso.ejecutar(solicitud);
+    expect(resultado.isLeft()).toBe(true);
+    expect(resultado.value).toBeInstanceOf(GestorNoEncontradoError);
     expect(guardarActivacion).not.toHaveBeenCalled();
   });
 
-  it('rechaza un plan inválido sin guardarActivacion el gestor', async () => {
-    await expect(
-      casoDeUso.ejecutar({
-        ...solicitud,
-        plan: 'GOLD' as PlanSuscripcion,
-      }),
-    ).rejects.toThrow(PlanInvalidoError);
-
+  it('rechaza un plan inválido sin guardar el gestor', async () => {
+    const resultado = await casoDeUso.ejecutar({ ...solicitud, plan: 'GOLD' as PlanSuscripcion });
+    expect(resultado.isLeft()).toBe(true);
+    expect(resultado.value).toBeInstanceOf(PlanInvalidoError);
     expect(guardarActivacion).not.toHaveBeenCalled();
+  });
+
+  it('devuelve el error de transición y no guarda un gestor ya activo', async () => {
+    const gestor = pendiente();
+    expect(gestor.activar(PlanSuscripcion.BASICO, 'sus-1', new Date()).isRight()).toBe(true);
+    buscarPorId.mockResolvedValue(gestor);
+
+    const resultado = await casoDeUso.ejecutar(solicitud);
+
+    expect(resultado.isLeft()).toBe(true);
+    expect(resultado.value).toBeInstanceOf(TransicionInvalidaError);
+    expect(guardarActivacion).not.toHaveBeenCalled();
+  });
+
+  it('propaga el conflicto de activación concurrente devuelto por el repositorio', async () => {
+    const error = new TransicionInvalidaError('Gestor', 'no pendiente', 'activar');
+    guardarActivacion.mockResolvedValue(left(error));
+
+    const resultado = await casoDeUso.ejecutar(solicitud);
+
+    expect(resultado.isLeft()).toBe(true);
+    expect(resultado.value).toBe(error);
+  });
+
+  it('propaga los errores técnicos inesperados', async () => {
+    const error = new Error('Conexión a PostgreSQL interrumpida');
+    guardarActivacion.mockRejectedValue(error);
+
+    await expect(casoDeUso.ejecutar(solicitud)).rejects.toBe(error);
   });
 });

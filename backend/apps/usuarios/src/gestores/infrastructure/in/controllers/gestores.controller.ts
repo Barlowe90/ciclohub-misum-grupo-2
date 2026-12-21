@@ -1,4 +1,4 @@
-import { DomainError, TransicionInvalidaError } from '@app/shared-kernel';
+import { TransicionInvalidaError } from '@app/shared-kernel';
 import {
   BadRequestException,
   Body,
@@ -39,22 +39,19 @@ export class GestoresController {
     }),
   )
   async activar(@Body() dto: ActivarGestorDto): Promise<GestorActivado> {
-    try {
-      return await this.activarGestor.ejecutar(dto);
-    } catch (error) {
-      if (error instanceof GestorNoEncontradoError) {
-        throw new NotFoundException(error.message);
-      }
-
-      if (error instanceof TransicionInvalidaError) {
-        throw new ConflictException(error.message);
-      }
-
-      if (error instanceof DomainError) {
-        throw new BadRequestException(error.message);
-      }
-
-      throw error;
+    const resultado = await this.activarGestor.ejecutar(dto);
+    if (resultado.isRight()) {
+      return resultado.value;
     }
+
+    const error = resultado.value;
+    if (error instanceof GestorNoEncontradoError) {
+      throw new NotFoundException(error.message);
+    }
+    if (error instanceof TransicionInvalidaError) {
+      throw new ConflictException(error.message);
+    }
+
+    throw new BadRequestException(error.message);
   }
 }

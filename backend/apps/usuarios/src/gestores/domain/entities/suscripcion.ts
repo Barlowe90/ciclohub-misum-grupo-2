@@ -1,7 +1,18 @@
-import { Periodo, textoObligatorio } from '@app/shared-kernel';
+import {
+  DatoObligatorioError,
+  Either,
+  left,
+  Periodo,
+  PeriodoInvalidoError,
+  right,
+  textoObligatorio,
+} from '@app/shared-kernel';
 import { EstadoSuscripcion } from '../enums/estado-suscripcion';
 import { PlanSuscripcion } from '../enums/plan-suscripcion';
 import { PlanInvalidoError } from '../errors/gestor.errors';
+
+export type ErrorIniciarSuscripcion =
+  PlanInvalidoError | DatoObligatorioError | PeriodoInvalidoError;
 
 export interface SuscripcionProps {
   id: string;
@@ -14,17 +25,30 @@ export interface SuscripcionProps {
 export class Suscripcion {
   private constructor(private readonly props: SuscripcionProps) {}
 
-  static iniciar(id: string, plan: PlanSuscripcion, ahora: Date): Suscripcion {
+  static iniciar(
+    id: string,
+    plan: PlanSuscripcion,
+    ahora: Date,
+  ): Either<ErrorIniciarSuscripcion, Suscripcion> {
     if (plan !== PlanSuscripcion.BASICO && plan !== PlanSuscripcion.PREMIUM) {
-      throw new PlanInvalidoError();
+      return left(new PlanInvalidoError());
     }
 
-    return new Suscripcion({
-      id: textoObligatorio(id, 'suscripcionId'),
-      plan,
-      vigencia: Periodo.abierto(ahora),
-      estado: EstadoSuscripcion.ACTIVA,
-    });
+    try {
+      return right(
+        new Suscripcion({
+          id: textoObligatorio(id, 'suscripcionId'),
+          plan,
+          vigencia: Periodo.abierto(ahora),
+          estado: EstadoSuscripcion.ACTIVA,
+        }),
+      );
+    } catch (error) {
+      if (error instanceof DatoObligatorioError || error instanceof PeriodoInvalidoError) {
+        return left(error);
+      }
+      throw error;
+    }
   }
 
   static reconstruir(props: SuscripcionProps): Suscripcion {

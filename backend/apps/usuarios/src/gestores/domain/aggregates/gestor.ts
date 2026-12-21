@@ -1,5 +1,12 @@
-import { AggregateRoot, textoObligatorio, TransicionInvalidaError } from '@app/shared-kernel';
-import { Suscripcion } from '../entities/suscripcion';
+import {
+  AggregateRoot,
+  Either,
+  left,
+  right,
+  textoObligatorio,
+  TransicionInvalidaError,
+} from '@app/shared-kernel';
+import { ErrorIniciarSuscripcion, Suscripcion } from '../entities/suscripcion';
 import { EstadoGestor } from '../enums/estado-gestor';
 import { LIMITES_PLAN, LimitesPlan, PlanSuscripcion } from '../enums/plan-suscripcion';
 import { TipoGestor } from '../enums/tipo-gestor';
@@ -8,6 +15,8 @@ import { GestorActivado, GestorRegistrado } from '../events/gestor.events';
 import { PoliticaUso } from '../value-objects/politica-uso';
 
 const FORMATO_CIF = /^[A-Z]\d{7}[A-Z0-9]$/;
+
+export type ErrorActivacionGestor = TransicionInvalidaError | ErrorIniciarSuscripcion;
 
 export interface GestorProps {
   id: string;
@@ -51,12 +60,24 @@ export class Gestor extends AggregateRoot {
     return gestor;
   }
 
-  activar(plan: PlanSuscripcion, suscripcionId: string, ahora: Date): void {
-    this.exigirEstado([EstadoGestor.PENDIENTE], 'activar');
+  activar(
+    plan: PlanSuscripcion,
+    suscripcionId: string,
+    ahora: Date,
+  ): Either<ErrorActivacionGestor, void> {
+    if (this.estado !== EstadoGestor.PENDIENTE) {
+      return left(new TransicionInvalidaError('Gestor', this.estado, 'activar'));
+    }
+
     const suscripcion = Suscripcion.iniciar(suscripcionId, plan, ahora);
-    this.props.suscripcion = suscripcion;
+    if (suscripcion.isLeft()) {
+      return left(suscripcion.value);
+    }
+
+    this.props.suscripcion = suscripcion.value;
     this.props.estado = EstadoGestor.ACTIVO;
     this.registrar(new GestorActivado(this.id, ahora, plan, this.politicaUso));
+    return right(undefined);
   }
 
   static reconstruir(props: GestorProps): Gestor {
@@ -101,11 +122,5 @@ export class Gestor extends AggregateRoot {
       throw new TransicionInvalidaError('Gestor', this.estado, 'consultar límites sin plan');
     }
     return LIMITES_PLAN[this.props.suscripcion.plan];
-  }
-
-  private exigirEstado(permitidos: EstadoGestor[], operacion: string): void {
-    if (!permitidos.includes(this.props.estado)) {
-      throw new TransicionInvalidaError('Gestor', this.props.estado, operacion);
-    }
   }
 }
