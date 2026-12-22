@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import session from 'express-session';
 import { config } from '../config';
 
@@ -19,5 +19,22 @@ export function sessionMiddleware(): RequestHandler {
       secure: 'auto',
       maxAge: SESSION_MAX_AGE,
     },
+  });
+}
+
+/** Abre la sesión con un id nuevo tras autenticar (evita la fijación de sesión). */
+export function startSession(
+  req: Request,
+  transportista: { id: string; nombre: string },
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    req.session.regenerate((regenerateError?: Error) => {
+      if (regenerateError) {
+        return reject(regenerateError);
+      }
+      req.session.transportistaId = transportista.id;
+      req.session.nombre = transportista.nombre;
+      req.session.save((saveError?: Error) => (saveError ? reject(saveError) : resolve()));
+    });
   });
 }

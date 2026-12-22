@@ -1,0 +1,26 @@
+<section class="mx-auto w-full max-w-md py-4 md:py-10">
+  <article class="card bg-base-100 shadow-xl">
+    <form class="card-body gap-4" action="/auth/login" method="post" novalidate data-validate>
+      <header class="text-center">
+        <h1 class="text-2xl font-black">Bienvenido de nuevo</h1>
+        <p class="mt-1 text-sm opacity-70">Accede a tu panel de transportista</p>
+      </header>
+
+      {{#if registered}}
+        <div role="status" class="alert alert-success text-sm"><span>Cuenta creada correctamente. Ya puedes iniciar sesión.</span></div>
+      {{/if}}
+      {{> formErrors}}
+
+      <label class="form-control w-full">
+        <span class="label"><span class="label-text font-semibold">Email</span></span>
+        <input class="input input-bordered w-full" name="email" type="email" value="{{values.email}}" autocomplete="email" placeholder="nombre@ejemplo.com" required autofocus>
+      </label>
+      <label class="form-control w-full">
+        <span class="label"><span class="label-text font-semibold">Contraseña</span></span>
+        <input class="input input-bordered w-full" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
+      </label>
+      <button class="btn btn-primary mt-2" type="submit">Entrar</button>
+      <p class="text-center text-sm">¿No tienes cuenta? <a class="link link-primary" href="/auth/registro">Regístrate</a></p>
+    </form>
+  </article>
+</section>
