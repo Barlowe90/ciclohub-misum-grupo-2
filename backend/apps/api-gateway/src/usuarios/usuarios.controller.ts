@@ -17,6 +17,18 @@ export class UsuariosController {
     return resultado.body;
   }
 
+  @Post('gestores')
+  async crearGestor(
+    @Body() body: unknown,
+    @Headers('authorization') authorization: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.usuariosClient.post('/gestores', body, authorization);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
+
   @Post('gestores/activar')
   async activarGestor(
     @Body() body: unknown,
