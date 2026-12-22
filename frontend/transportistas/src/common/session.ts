@@ -1,4 +1,4 @@
-import type { Request, RequestHandler } from 'express';
+import type { Request, RequestHandler, Response } from 'express';
 import session from 'express-session';
 import { config } from '../config';
 
@@ -35,6 +35,19 @@ export function startSession(
       req.session.transportistaId = transportista.id;
       req.session.nombre = transportista.nombre;
       req.session.save((saveError?: Error) => (saveError ? reject(saveError) : resolve()));
+    });
+  });
+}
+
+/** Cierra la sesión en el servidor y borra la cookie del navegador. */
+export function endSession(req: Request, res: Response): Promise<void> {
+  return new Promise((resolve, reject) => {
+    req.session.destroy((error?: Error) => {
+      if (error) {
+        return reject(error);
+      }
+      res.clearCookie(SESSION_COOKIE);
+      resolve();
     });
   });
 }

@@ -13,7 +13,7 @@ import {
 import type { Request, Response } from 'express';
 import { httpErrorMessages } from '../common/filters/http-exception.filter';
 import { GuestGuard } from '../common/guards/guest.guard';
-import { startSession } from '../common/session';
+import { endSession, startSession } from '../common/session';
 import { AuthService, type LoginDto, type RegisterDto } from './auth.service';
 
 function errorMessages(error: unknown): string[] {
@@ -75,5 +75,11 @@ export class AuthController {
         values: { email: body.email },
       });
     }
+  }
+
+  @Post('logout')
+  async logout(@Req() req: Request, @Res() res: Response): Promise<void> {
+    await endSession(req, res);
+    return res.redirect('/');
   }
 }

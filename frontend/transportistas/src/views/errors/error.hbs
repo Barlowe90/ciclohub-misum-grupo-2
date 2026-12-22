@@ -5,7 +5,7 @@
       <h1 class="text-xl font-bold">Algo no ha ido bien</h1>
       <p class="opacity-75">{{message}}</p>
       <div class="card-actions mt-4">
-        <a class="btn btn-primary" href="/">Volver al inicio</a>
+        <a class="btn btn-primary" href="{{#if isAuthenticated}}/panel{{else}}/{{/if}}">Volver al inicio</a>
       </div>
     </div>
   </article>
