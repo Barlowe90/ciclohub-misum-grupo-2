@@ -7,6 +7,8 @@ import {
   NotFoundException,
   Post,
   UseGuards,
+  BadRequestException,
+  Body,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../shared/infrastructure/auth/jwt-auth.guard';
 import { Roles } from '../../../../shared/infrastructure/auth/roles.decorator';
@@ -21,6 +23,11 @@ import {
   GestorNoActivoError,
   GestorNoEncontradoError,
 } from '../../../domain/errors/codigo-activacion.errors';
+import { EmailInvalidoError } from '../../../../shared/domain/errors/email-invalido.error';
+
+interface GenerarCodigoRequest {
+  email?: unknown;
+}
 
 export interface CodigoActivacionResponse {
   id: string;
@@ -38,20 +45,27 @@ export class CodigosActivacionController {
   @Roles(Rol.GESTOR)
   async generar(
     @UsuarioActual() usuario: UsuarioAutenticado | undefined,
+    @Body() body: GenerarCodigoRequest | undefined,
   ): Promise<CodigoActivacionResponse> {
     const gestorId = usuario?.gestorId;
     if (!gestorId) {
       throw new ForbiddenException('El token no está asociado a ningún gestor');
     }
-
+    const email = body?.email;
+    if (typeof email !== 'string') {
+      throw new BadRequestException('El email del usuario es obligatorio');
+    }
     try {
-      const generado = await this.generarCodigo.ejecutar({ gestorId });
+      const generado = await this.generarCodigo.ejecutar({ gestorId, email });
       return {
         id: generado.id,
         codigo: generado.codigo,
         validoHasta: generado.validoHasta.toISOString(),
       };
     } catch (error) {
+      if (error instanceof EmailInvalidoError) {
+        throw new BadRequestException(error.message);
+      }
       if (error instanceof GestorNoActivoError) {
         throw new ConflictException(error.message);
       }

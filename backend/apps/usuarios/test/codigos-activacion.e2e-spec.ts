@@ -33,8 +33,8 @@ describe('POST /codigos-activacion (e2e)', () => {
   const tokenDeGestor = (gestorId: string): Promise<string> =>
     jwt.signAsync({ sub: randomUUID(), rol: 'GESTOR', gestorId });
 
-  const generar = (token?: string) => {
-    const peticion = request(app.getHttpServer()).post('/codigos-activacion');
+  const generar = (token?: string, email = 'ana@ejemplo.com') => {
+    const peticion = request(app.getHttpServer()).post('/codigos-activacion').send({ email });
     return token ? peticion.set('Authorization', `Bearer ${token}`) : peticion;
   };
 
@@ -67,6 +67,7 @@ describe('POST /codigos-activacion (e2e)', () => {
 
       const fila = await codigos.findOneByOrFail({ id: body.id });
       expect(fila.gestorId).toBe(gestor.id);
+      expect(fila.email).toBe('ana@ejemplo.com');
       expect(fila.estado).toBe('EMITIDO');
       expect(fila.validoHasta.toISOString()).toBe(body.validoHasta);
       expect(fila.usadoPor).toBeNull();
@@ -112,6 +113,16 @@ describe('POST /codigos-activacion (e2e)', () => {
       const tokenAdmin = await jwt.signAsync({ sub: randomUUID(), rol: 'ADMIN' });
 
       await generar(tokenAdmin).expect(403);
+
+      expect(await codigos.count()).toBe(0);
+    });
+  });
+
+  describe('correo inválido', () => {
+    it('400: rechaza un email no válido y no genera ningún código', async () => {
+      const gestor = await crearGestor();
+
+      await generar(await tokenDeGestor(gestor.id), 'ana@').expect(400);
 
       expect(await codigos.count()).toBe(0);
     });

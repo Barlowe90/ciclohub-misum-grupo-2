@@ -12,6 +12,7 @@ import { CodigoActivacionRepository } from '../../domain/repositories/codigo-act
 import { GenerarCodigoActivacionCommand } from '../commands/generar-codigo-activacion.command';
 import { GeneradorCodigo } from '../ports/generador-codigo.port';
 import { HashCodigo } from '../ports/hash-codigo.port';
+import { Email } from '../../../shared/domain/value-objects/email';
 
 export const DIAS_VALIDEZ_CODIGO = 7;
 export const MAX_INTENTOS_CODIGO_UNICO = 3;
@@ -43,11 +44,12 @@ export class GenerarCodigoActivacionUseCase {
       throw new GestorNoActivoError(gestor.id);
     }
 
+    const email = Email.crear(command.email);
     const { codigo, codigoHash } = await this.generarCodigoUnico();
     const ahora = this.reloj.ahora();
     const validoHasta = new Date(ahora.getTime() + DIAS_VALIDEZ_CODIGO * MS_POR_DIA);
     const codigoActivacion = CodigoActivacion.emitir(
-      { id: randomUUID(), gestorId: gestor.id, codigoHash, validoHasta },
+      { id: randomUUID(), gestorId: gestor.id, email, codigoHash, validoHasta },
       ahora,
     );
 
