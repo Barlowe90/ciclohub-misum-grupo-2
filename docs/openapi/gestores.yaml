@@ -3,7 +3,7 @@ openapi: 3.0.3
 info:
   title: CicloHub - API de gestores
   version: 1.0.0
-  description: API para la activación de gestores de CicloHub.
+  description: API para crear y activar gestores de CicloHub.
 
 servers:
   - url: http://localhost:8080/api
@@ -14,6 +14,83 @@ tags:
     description: Operaciones de gestión de gestores
 
 paths:
+  /gestores:
+    post:
+      tags:
+        - Gestores
+      summary: Crear un gestor
+      operationId: crearGestor
+      description: |
+        Registra un gestor en estado `PENDIENTE`. Para completar el alta, envía
+        el `id` de la respuesta `201` como `gestorId` a `POST /gestores/activar`
+        junto con el plan `BASICO` o `PREMIUM`.
+
+        Requiere autenticación mediante JWT y rol ADMIN.
+
+        Historia de usuario: SCRUM-28.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearGestorRequest'
+            example:
+              nombre: Ayuntamiento de Murcia
+              cif: P3003000A
+              tipo: AYUNTAMIENTO
+              politicaUso:
+                limiteDiarioMin: 60
+                limiteSemanalMin: 180
+                maxReservaMin: 30
+
+      responses:
+        '201':
+          description: Gestor creado y pendiente de activación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GestorCreado'
+              example:
+                id: 550e8400-e29b-41d4-a716-446655440000
+                nombre: Ayuntamiento de Murcia
+                cif: P3003000A
+                tipo: AYUNTAMIENTO
+                estado: PENDIENTE
+          links:
+            activarGestor:
+              operationId: activarGestor
+              description: Copia el `id` de esta respuesta en el campo `gestorId` del cuerpo de la petición de activación e indica el plan.
+
+        '400':
+          description: Datos de entrada o política de uso inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '401':
+          description: Token ausente, inválido o caducado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '403':
+          description: El usuario no tiene permisos de administrador
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '409':
+          description: Ya existe un gestor con el mismo CIF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /gestores/activar:
     post:
       tags:
@@ -23,6 +100,9 @@ paths:
       description: |
         Activa un gestor existente en estado PENDIENTE y le asigna su primera
         suscripción. Conserva su identidad, datos y política de uso.
+
+        Usa como `gestorId` el `id` devuelto por `POST /gestores` en la
+        respuesta `201`. El ejemplo usa el mismo identificador que esa respuesta.
 
         Requiere autenticación mediante JWT y rol ADMIN.
 
@@ -113,6 +193,85 @@ components:
       bearerFormat: JWT
 
   schemas:
+    CrearGestorRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - nombre
+        - cif
+        - tipo
+        - politicaUso
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 150
+          pattern: '\S'
+        cif:
+          type: string
+          pattern: '^\s*[A-Za-z][0-9]{7}[A-Za-z0-9]\s*$'
+          description: CIF del gestor. Se registra en mayúsculas.
+        tipo:
+          $ref: '#/components/schemas/TipoGestor'
+        politicaUso:
+          $ref: '#/components/schemas/PoliticaUso'
+
+    TipoGestor:
+      type: string
+      enum:
+        - AYUNTAMIENTO
+        - ENTIDAD_URBANISTICA
+        - OTRO
+
+    PoliticaUso:
+      type: object
+      additionalProperties: false
+      description: Límites en minutos. El límite semanal debe ser igual o superior al diario.
+      required:
+        - limiteDiarioMin
+        - limiteSemanalMin
+        - maxReservaMin
+      properties:
+        limiteDiarioMin:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
+        limiteSemanalMin:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
+        maxReservaMin:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
+
+    GestorCreado:
+      type: object
+      required:
+        - id
+        - nombre
+        - cif
+        - tipo
+        - estado
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identificador que se envía como gestorId para completar el alta.
+        nombre:
+          type: string
+        cif:
+          type: string
+        tipo:
+          $ref: '#/components/schemas/TipoGestor'
+        estado:
+          type: string
+          enum:
+            - PENDIENTE
+
     ActivarGestorRequest:
       type: object
       additionalProperties: false
@@ -123,7 +282,7 @@ components:
         gestorId:
           type: string
           format: uuid
-          description: Identificador del gestor pendiente de activación.
+          description: Identificador del gestor pendiente. Se obtiene del campo id de la respuesta de creación.
         plan:
           $ref: '#/components/schemas/PlanSuscripcion'
 

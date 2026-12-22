@@ -1,9 +1,8 @@
 @baseUrl = http://localhost:8080/api
 @adminEmail = email
 @adminPassword = pw
-# Sustituir por dos UUID de gestores PENDIENTES distintos.
-@gestorBasico = 550e8400-e29b-41d4-a716-446655440000
-@gestorPremium = 550e8400-e29b-41d4-a716-446655440001
+@gestorBasico = {{crearGestorBasico.response.body.$.id}}
+@gestorPremium = {{crearGestorPremium.response.body.$.id}}
 
 ### Obtener token de administrador
 # @name loginAdmin
@@ -15,6 +14,23 @@ Content-Type: application/json
   "password": "{{adminPassword}}"
 }
 
+### SCRUM-28 - Crear gestor pendiente para el plan Básico (201)
+# @name crearGestorBasico
+POST {{baseUrl}}/gestores
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "nombre": "Gestor de prueba Básico",
+  "cif": "P{{$randomInt 1000000 10000000}}A",
+  "tipo": "OTRO",
+  "politicaUso": {
+    "limiteDiarioMin": 60,
+    "limiteSemanalMin": 180,
+    "maxReservaMin": 30
+  }
+}
+
 ### SCRUM-28 - Activar con plan Básico (200)
 POST {{baseUrl}}/gestores/activar
 Content-Type: application/json
@@ -23,6 +39,23 @@ Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
 {
   "gestorId": "{{gestorBasico}}",
   "plan": "BASICO"
+}
+
+### SCRUM-28 - Crear gestor pendiente para el plan Premium (201)
+# @name crearGestorPremium
+POST {{baseUrl}}/gestores
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "nombre": "Gestor de prueba Premium",
+  "cif": "P{{$randomInt 1000000 10000000}}B",
+  "tipo": "OTRO",
+  "politicaUso": {
+    "limiteDiarioMin": 60,
+    "limiteSemanalMin": 180,
+    "maxReservaMin": 30
+  }
 }
 
 ### SCRUM-28 - Activar con plan Premium (200)
