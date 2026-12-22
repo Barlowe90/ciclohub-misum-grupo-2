@@ -16,6 +16,8 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 
 COPY --from=build /app/dist ./dist
+COPY --from=build /app/src/views ./src/views
+COPY --from=build /app/public ./public
 
 ENV NODE_ENV=production
 ENV PORT=3004
