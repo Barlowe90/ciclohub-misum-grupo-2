@@ -1,0 +1,6 @@
+import hbs from 'hbs';
+
+export function registerHelpers(): void {
+  hbs.registerHelper('eq', (a: unknown, b: unknown) => a === b);
+  hbs.registerHelper('year', () => new Date().getFullYear());
+}

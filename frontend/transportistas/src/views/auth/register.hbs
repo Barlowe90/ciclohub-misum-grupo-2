@@ -1,0 +1,35 @@
+<section class="mx-auto w-full max-w-md py-4 md:py-10">
+  <article class="card bg-base-100 shadow-xl">
+    <form class="card-body gap-4" action="/auth/registro" method="post" novalidate data-validate>
+      <header class="text-center">
+        <h1 class="text-2xl font-black">Alta de transportista</h1>
+        <p class="mt-1 text-sm opacity-70">Crea tu cuenta para empezar a trasladar bicicletas</p>
+      </header>
+
+      {{#if registered}}
+        <div role="status" class="alert alert-success text-sm"><span>Cuenta creada correctamente. Ya formas parte de CicloHub Transportistas.</span></div>
+      {{/if}}
+      {{> formErrors}}
+
+      <label class="form-control w-full">
+        <span class="label"><span class="label-text font-semibold">Nombre completo</span></span>
+        <input class="input input-bordered w-full" name="nombre" value="{{values.nombre}}" autocomplete="name" placeholder="Nombre y apellidos" minlength="3" required autofocus>
+      </label>
+      <label class="form-control w-full">
+        <span class="label"><span class="label-text font-semibold">Email</span></span>
+        <input class="input input-bordered w-full" name="email" type="email" value="{{values.email}}" autocomplete="email" placeholder="nombre@ejemplo.com" required>
+      </label>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="form-control w-full">
+          <span class="label"><span class="label-text font-semibold">Contraseña</span></span>
+          <input class="input input-bordered w-full" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres" required>
+        </label>
+        <label class="form-control w-full">
+          <span class="label"><span class="label-text font-semibold">Repite la contraseña</span></span>
+          <input class="input input-bordered w-full" name="passwordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Repítela" required>
+        </label>
+      </div>
+      <button class="btn btn-primary mt-2" type="submit">Crear cuenta</button>
+    </form>
+  </article>
+</section>
