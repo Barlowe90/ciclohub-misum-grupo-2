@@ -76,7 +76,7 @@ describe('Gestor', () => {
     ]);
   });
 
-  it.each(['1234', 'P30030001234', 'P-3003000A'])('rechaza el CIF %s', (cif) => {
+  it.each(['P300300A', 'P30030000A', 'P-3003000A'])('rechaza el CIF %s', (cif) => {
     expect(() => Gestor.registrar(datos({ cif }))).toThrow(CifInvalidoError);
   });
 
