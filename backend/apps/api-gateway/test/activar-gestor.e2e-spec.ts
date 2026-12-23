@@ -17,7 +17,7 @@ import { TipoGestor } from '../../usuarios/src/gestores/domain/enums/tipo-gestor
 import { GestorEntity } from '../../usuarios/src/gestores/infrastructure/out/persistence/gestor.entity';
 import { SuscripcionEntity } from '../../usuarios/src/gestores/infrastructure/out/persistence/suscripcion.entity';
 
-describe('SCRUM-28: activar un gestor (aceptación a través del API Gateway)', () => {
+describe('SCRUM-28: crear y activar un gestor (aceptación a través del API Gateway)', () => {
   let usuarios: INestApplication<App>;
   let gateway: INestApplication<App>;
   let gestores: Repository<GestorEntity>;
@@ -304,5 +304,126 @@ describe('SCRUM-28: activar un gestor (aceptación a través del API Gateway)', 
       suscripcion: { plan, estado: 'ACTIVA' },
     });
     expect(await suscripciones.count()).toBe(totalSuscripciones + 1);
+  });
+
+  describe('Creación del gestor', () => {
+    let cifNuevo: string;
+
+    beforeEach(async () => {
+      cifNuevo = '';
+
+      do {
+        cifNuevo = `P${randomInt(10000000).toString().padStart(7, '0')}A`;
+      } while (await gestores.existsBy({ cif: cifNuevo }));
+    });
+
+    const datos = () => ({
+      nombre: 'Ayuntamiento de pruebas',
+      cif: cifNuevo,
+      tipo: TipoGestor.AYUNTAMIENTO,
+      politicaUso: {
+        limiteDiarioMin: 60,
+        limiteSemanalMin: 180,
+        maxReservaMin: 30,
+      },
+    });
+
+    const crear = (body: ReturnType<typeof datos>) =>
+      request(gateway.getHttpServer())
+        .post('/gestores')
+        .set('Authorization', `Bearer ${tokenAdmin}`)
+        .send(body);
+
+    afterEach(async () => {
+      if (!cifNuevo) return;
+
+      const creados = await gestores.find({
+        where: { cif: cifNuevo },
+        relations: { suscripcion: true },
+      });
+
+      for (const gestor of creados) {
+        await codigos.delete({ gestorId: gestor.id });
+        await gestores.delete(gestor.id);
+
+        if (gestor.suscripcion) {
+          await suscripciones.delete(gestor.suscripcion.id);
+        }
+      }
+    });
+
+    it('crea un gestor pendiente sin suscripción', async () => {
+      const respuesta = await crear(datos()).expect(201);
+      const { id } = respuesta.body as { id: string };
+
+      expect(respuesta.body).toMatchObject({
+        nombre: datos().nombre,
+        cif: cifNuevo,
+        tipo: TipoGestor.AYUNTAMIENTO,
+        estado: EstadoGestor.PENDIENTE,
+      });
+
+      const persistido = await gestores.findOneOrFail({
+        where: { cif: cifNuevo },
+        relations: { suscripcion: true },
+      });
+
+      expect(persistido).toMatchObject({
+        id,
+        estado: EstadoGestor.PENDIENTE,
+        suscripcion: null,
+        limiteDiarioMin: 60,
+        limiteSemanalMin: 180,
+        maxReservaMin: 30,
+      });
+
+      expect(await suscripciones.count()).toBe(totalSuscripciones);
+    });
+
+    it('rechaza la creación de un gestor con CIF duplicado', async () => {
+      await crear(datos()).expect(201);
+      await crear(datos()).expect(409);
+
+      expect(await gestores.countBy({ cif: cifNuevo })).toBe(1);
+      expect(await suscripciones.count()).toBe(totalSuscripciones);
+    });
+
+    it('rechaza una política de uso inválida sin guardar el gestor', async () => {
+      await crear({
+        ...datos(),
+        politicaUso: {
+          limiteDiarioMin: 60,
+          limiteSemanalMin: 59,
+          maxReservaMin: 30,
+        },
+      }).expect(400);
+
+      expect(await gestores.countBy({ cif: cifNuevo })).toBe(0);
+      expect(await suscripciones.count()).toBe(totalSuscripciones);
+    });
+
+    it('crea y activa el mismo gestor mediante el API Gateway', async () => {
+      const respuesta = await crear(datos()).expect(201);
+      const { id } = respuesta.body as { id: string };
+
+      await activar({ gestorId: id, plan: 'BASICO' }, tokenAdmin).expect(200);
+
+      const persistido = await gestores.findOneOrFail({
+        where: { cif: cifNuevo },
+        relations: { suscripcion: true },
+      });
+
+      expect(persistido).toMatchObject({
+        id,
+        estado: EstadoGestor.ACTIVO,
+        suscripcion: {
+          plan: PlanSuscripcion.BASICO,
+          estado: EstadoSuscripcion.ACTIVA,
+        },
+      });
+
+      expect(await gestores.countBy({ cif: cifNuevo })).toBe(1);
+      expect(await suscripciones.count()).toBe(totalSuscripciones + 1);
+    });
   });
 });
