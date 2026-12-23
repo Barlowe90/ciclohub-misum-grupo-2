@@ -1,0 +1,66 @@
+import { ServiceUnavailableException } from '@nestjs/common';
+import axios, { AxiosError, AxiosInstance, AxiosResponse } from 'axios';
+import { DataService } from './data.service';
+
+const TRANSPORTISTA = {
+  id: 't-1',
+  nombre: 'Ana López',
+  email: 'ana@ejemplo.com',
+  password: 'hash',
+  createdAt: '2026-12-22T10:00:00.000Z',
+};
+
+describe('DataService', () => {
+  let get: jest.Mock;
+  let post: jest.Mock;
+  let service: DataService;
+
+  beforeEach(() => {
+    get = jest.fn().mockResolvedValue({ data: [TRANSPORTISTA] });
+    post = jest.fn().mockResolvedValue({ data: TRANSPORTISTA });
+    jest.spyOn(axios, 'create').mockReturnValue({ get, post } as unknown as AxiosInstance);
+    service = new DataService();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('busca un transportista por su email', async () => {
+    await expect(service.findTransportistaByEmail('ana@ejemplo.com')).resolves.toEqual(
+      TRANSPORTISTA,
+    );
+    expect(get).toHaveBeenCalledWith('/transportistas', {
+      params: { _where: '{"email":{"eq":"ana@ejemplo.com"}}' },
+    });
+  });
+
+  it('devuelve null si no hay ningún transportista con ese email', async () => {
+    get.mockResolvedValue({ data: [] });
+
+    await expect(service.findTransportistaByEmail('ana@ejemplo.com')).resolves.toBeNull();
+  });
+
+  it('crea un transportista', async () => {
+    const { id, ...datos } = TRANSPORTISTA;
+
+    await expect(service.createTransportista(datos)).resolves.toMatchObject({ id });
+    expect(post).toHaveBeenCalledWith('/transportistas', datos);
+  });
+
+  it('avisa si json-server no responde', async () => {
+    get.mockRejectedValue(new AxiosError('connect ECONNREFUSED'));
+
+    await expect(service.findTransportistaByEmail('ana@ejemplo.com')).rejects.toThrow(
+      ServiceUnavailableException,
+    );
+  });
+
+  it('deja pasar los errores que devuelve json-server', async () => {
+    const error = new AxiosError('Error 500');
+    error.response = { status: 500 } as AxiosResponse;
+    get.mockRejectedValue(error);
+
+    await expect(service.findTransportistaByEmail('ana@ejemplo.com')).rejects.toBe(error);
+  });
+});

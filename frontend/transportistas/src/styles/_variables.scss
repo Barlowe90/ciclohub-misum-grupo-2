@@ -1,0 +1,13 @@
+// Variables Sass compartidas. Los colores del tema salen de DaisyUI (OKLCH).
+$radius: 1rem;
+$transition: 160ms ease;
+$header-height: 4rem;
+$breakpoints: (
+  "sm": 640px,
+  "md": 768px,
+  "lg": 1024px,
+);
+
+@function theme($var, $alpha: 1) {
+  @return oklch(var(#{$var}) / #{$alpha});
+}
