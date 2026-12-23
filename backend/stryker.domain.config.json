@@ -1,0 +1,20 @@
+{
+  "mutate": [
+    "apps/usuarios/src/gestores/domain/aggregates/gestor.ts",
+    "apps/usuarios/src/gestores/domain/entities/suscripcion.ts",
+    "apps/usuarios/src/gestores/domain/value-objects/politica-uso.ts"
+  ],
+  "testRunner": "jest",
+  "coverageAnalysis": "perTest",
+  "reporters": ["clear-text", "progress", "html"],
+  "htmlReporter": {
+    "fileName": "reports/mutation/domain.html"
+  },
+  "jest": {
+    "configFile": "package.json",
+    "enableFindRelatedTests": true,
+    "config": {
+      "testRegex": "(gestor|suscripcion|politica-uso)\\.spec\\.ts$"
+    }
+  }
+}
