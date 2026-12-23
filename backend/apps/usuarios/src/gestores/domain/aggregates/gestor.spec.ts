@@ -11,7 +11,7 @@ import { TipoGestor } from '../enums/tipo-gestor';
 import { CifInvalidoError, PlanInvalidoError } from '../errors/gestor.errors';
 import { Suscripcion } from '../entities/suscripcion';
 import { GestorActivado } from '../events/gestor.events';
-import { PoliticaUso, PoliticaUsoInvalidaError } from '../value-objects/politica-uso';
+import { PoliticaUso } from '../value-objects/politica-uso';
 import { Gestor, RegistrarGestorDatos } from './gestor';
 
 const t = (dia: number): Date => new Date(Date.UTC(2026, 11, dia, 10));
