@@ -335,7 +335,9 @@ describe('SCRUM-28: crear y activar un gestor (aceptación a través del API Gat
         .send(body);
 
     afterEach(async () => {
-      if (!cifNuevo) return;
+      if (!cifNuevo) {
+        return;
+      }
 
       const creados = await gestores.find({
         where: { cif: cifNuevo },
