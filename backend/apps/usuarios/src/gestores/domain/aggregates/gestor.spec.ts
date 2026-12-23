@@ -15,11 +15,7 @@ import { PoliticaUso } from '../value-objects/politica-uso';
 import { Gestor, RegistrarGestorDatos } from './gestor';
 
 const t = (dia: number): Date => new Date(Date.UTC(2026, 11, dia, 10));
-const politica = PoliticaUso.crear({
-  limiteDiarioMin: 60,
-  limiteSemanalMin: 180,
-  maxReservaMin: 30,
-});
+let politica: PoliticaUso;
 
 const datos = (cambios: Partial<RegistrarGestorDatos> = {}): RegistrarGestorDatos => ({
   id: 'gestor-1',
@@ -59,8 +55,20 @@ const gestorConEstado = (estado: EstadoGestor): Gestor => {
 };
 
 describe('Gestor', () => {
+  beforeEach(() => {
+    politica = PoliticaUso.crear({
+      limiteDiarioMin: 60,
+      limiteSemanalMin: 180,
+      maxReservaMin: 30,
+    });
+  });
+
   it('se registra pendiente y se activa conservando el CIF normalizado', () => {
     const gestor = Gestor.registrar(datos(), t(1));
+
+    expect(gestor.id).toBe('gestor-1');
+    expect(gestor.nombre).toBe('Ayuntamiento de Murcia');
+    expect(gestor.tipo).toBe(TipoGestor.AYUNTAMIENTO);
 
     expect(gestor.estado).toBe(EstadoGestor.PENDIENTE);
     expect(gestor.suscripcion).toBeNull();
@@ -140,7 +148,7 @@ describe('Gestor', () => {
     const gestor = gestorConEstado(EstadoGestor.PENDIENTE);
     expect(gestor.activar(PlanSuscripcion.PREMIUM, 'sus-1', t(2)).isRight()).toBe(true);
     expect(gestor.extraerEventos()).toEqual([
-      new GestorActivado(gestor.id, t(2), PlanSuscripcion.PREMIUM, politica),
+      new GestorActivado('gestor-1', t(2), PlanSuscripcion.PREMIUM, politica),
     ]);
   });
 
