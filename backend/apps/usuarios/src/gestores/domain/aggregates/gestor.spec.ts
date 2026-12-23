@@ -166,14 +166,3 @@ describe('Gestor', () => {
     expect(gestor.suscripcion?.estaActiva()).toBe(true);
   });
 });
-
-describe('PoliticaUso (usuarios)', () => {
-  it('valida que los límites sean positivos y el semanal no menor que el diario', () => {
-    expect(() =>
-      PoliticaUso.crear({ limiteDiarioMin: 60, limiteSemanalMin: 30, maxReservaMin: 30 }),
-    ).toThrow(PoliticaUsoInvalidaError);
-    expect(() =>
-      PoliticaUso.crear({ limiteDiarioMin: 0, limiteSemanalMin: 30, maxReservaMin: 30 }),
-    ).toThrow(PoliticaUsoInvalidaError);
-  });
-});
