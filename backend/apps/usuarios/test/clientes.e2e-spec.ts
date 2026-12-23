@@ -49,7 +49,7 @@ describe('POST /clientes/registro (e2e)', () => {
 
   beforeAll(async () => {
     if (process.env.DB_NAME !== 'ciclohub') {
-      throw new Error('Estas pruebas requieren la base ciclohub_test');
+      throw new Error('Estas pruebas requieren la base ciclohub');
     }
 
     const modulo = await Test.createTestingModule({
