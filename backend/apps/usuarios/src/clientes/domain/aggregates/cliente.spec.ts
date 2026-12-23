@@ -74,6 +74,19 @@ describe('Cliente', () => {
 
       expect(cliente.idioma).toBe(Idioma.EN);
     });
+
+    it('genera el evento de dominio ClienteRegistrado', () => {
+      const cliente = Cliente.activarConCodigo(codigo, datos, AHORA);
+
+      const eventos = cliente.extraerEventos();
+
+      expect(eventos).toHaveLength(1);
+      expect(eventos[0]).toMatchObject({
+        nombre: 'usuarios.cliente.registrado',
+        gestorId: 'gestor-1',
+        email: datos.email,
+      });
+    });
   });
 
   describe('Código de activación inválido', () => {
@@ -134,6 +147,16 @@ describe('Cliente', () => {
 
       expect(() => Cliente.activarConCodigo(codigo, datos, AHORA)).toThrow(DatoObligatorioError);
     });
+
+    it('rechaza una fecha de nacimiento inválida', () => {
+      datos.fechaNacimiento = new Date('fecha-invalida');
+
+      expect(() => Cliente.activarConCodigo(codigo, datos, AHORA)).toThrow(
+        FechaNacimientoInvalidaError,
+      );
+
+      expect(codigo.estado).toBe(EstadoCodigo.EMITIDO);
+    });
   });
 
   describe('Análisis de valores límite', () => {
@@ -167,6 +190,14 @@ describe('Cliente', () => {
       expect(() => Cliente.activarConCodigo(codigo, datos, AHORA)).toThrow(
         TextoDemasiadoLargoError,
       );
+    });
+
+    it('acepta una fecha de nacimiento igual a la fecha actual', () => {
+      datos.fechaNacimiento = new Date(AHORA);
+
+      const cliente = Cliente.activarConCodigo(codigo, datos, AHORA);
+
+      expect(cliente.fechaNacimiento).toEqual(AHORA);
     });
   });
 });
