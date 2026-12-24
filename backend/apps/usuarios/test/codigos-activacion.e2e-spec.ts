@@ -1,3 +1,9 @@
+import { Periodo } from '@app/shared-kernel';
+import { Suscripcion } from '../src/gestores/domain/entities/suscripcion';
+import { EstadoSuscripcion } from '../src/gestores/domain/enums/estado-suscripcion';
+import { PlanSuscripcion } from '../src/gestores/domain/enums/plan-suscripcion';
+import { TipoGestor } from '../src/gestores/domain/enums/tipo-gestor';
+import { PoliticaUso } from '../src/gestores/domain/value-objects/politica-uso';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -21,10 +27,33 @@ describe('POST /codigos-activacion (e2e)', () => {
   let jwt: JwtService;
 
   const crearGestor = async (estado: EstadoGestor = EstadoGestor.ACTIVO): Promise<Gestor> => {
+    const ahora = new Date();
     const gestor = Gestor.reconstruir({
       id: randomUUID(),
       nombre: 'Ayuntamiento de Murcia',
+      cif: 'P3003000A',
+      tipo: TipoGestor.AYUNTAMIENTO,
       estado,
+      suscripcion:
+        estado === EstadoGestor.PENDIENTE
+          ? null
+          : Suscripcion.reconstruir({
+              id: randomUUID(),
+              plan: PlanSuscripcion.BASICO,
+              vigencia:
+                estado === EstadoGestor.BAJA
+                  ? Periodo.cerrado(ahora, ahora)
+                  : Periodo.abierto(ahora),
+              estado:
+                estado === EstadoGestor.BAJA
+                  ? EstadoSuscripcion.CANCELADA
+                  : EstadoSuscripcion.ACTIVA,
+            }),
+      politicaUso: PoliticaUso.crear({
+        limiteDiarioMin: 60,
+        limiteSemanalMin: 180,
+        maxReservaMin: 30,
+      }),
     });
     await gestores.guardar(gestor);
     return gestor;
@@ -44,11 +73,11 @@ describe('POST /codigos-activacion (e2e)', () => {
     await app.init();
     gestores = app.get(GestorRepository);
     codigos = app.get(DataSource).getRepository(CodigoActivacionEntity);
-    jwt = new JwtService({ secret: process.env.JWT_SECRET });
+    jwt = new JwtService({ secret: process.env.JWT_SECRET, signOptions: { expiresIn: 3600 } });
   });
 
   beforeEach(async () => {
-    await app.get(DataSource).query('TRUNCATE TABLE codigos_activacion, gestores');
+    await app.get(DataSource).query('TRUNCATE TABLE codigos_activacion, gestores, suscripciones');
   });
 
   afterAll(async () => {
@@ -72,6 +101,20 @@ describe('POST /codigos-activacion (e2e)', () => {
       expect(fila.usadoPor).toBeNull();
     });
 
+    it('genera un código para un gestor activado por un administrador', async () => {
+      const tokenAdmin = await jwt.signAsync({ sub: randomUUID(), rol: 'ADMIN' });
+      const pendiente = await crearGestor(EstadoGestor.PENDIENTE);
+      const activacion = await request(app.getHttpServer())
+        .post('/gestores/activar')
+        .set('Authorization', `Bearer ${tokenAdmin}`)
+        .send({ gestorId: pendiente.id, plan: 'BASICO' })
+        .expect(200);
+      const { id: gestorId } = activacion.body as { id: string };
+      const respuesta = await generar(await tokenDeGestor(gestorId)).expect(201);
+      const { id } = respuesta.body as { id: string };
+      expect((await codigos.findOneByOrFail({ id })).gestorId).toBe(gestorId);
+    });
+
     it('guarda el hash del código y no el código en claro', async () => {
       const gestor = await crearGestor();
 
@@ -86,13 +129,16 @@ describe('POST /codigos-activacion (e2e)', () => {
   });
 
   describe('gestor inactivo', () => {
-    it('409: rechaza la solicitud y no genera ningún código', async () => {
-      const gestor = await crearGestor(EstadoGestor.SUSPENDIDO);
+    it.each([EstadoGestor.PENDIENTE, EstadoGestor.SUSPENDIDO, EstadoGestor.BAJA])(
+      '409: rechaza la solicitud de un gestor %s y no genera ningún código',
+      async (estado) => {
+        const gestor = await crearGestor(estado);
 
-      await generar(await tokenDeGestor(gestor.id)).expect(409);
+        await generar(await tokenDeGestor(gestor.id)).expect(409);
 
-      expect(await codigos.count()).toBe(0);
-    });
+        expect(await codigos.count()).toBe(0);
+      },
+    );
 
     it('404: rechaza un gestor que no existe y no genera ningún código', async () => {
       await generar(await tokenDeGestor(randomUUID())).expect(404);

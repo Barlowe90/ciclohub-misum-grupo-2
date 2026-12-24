@@ -1,4 +1,5 @@
-import { DatoObligatorioError, textoObligatorio, TransicionInvalidaError } from './domain-error';
+import { DatoObligatorioError, TransicionInvalidaError } from './validation-errors';
+import { textoObligatorio } from './validations';
 
 describe('Errores de dominio', () => {
   it('TransicionInvalidaError muestra la operación rechazada y usa su propio nombre', () => {
