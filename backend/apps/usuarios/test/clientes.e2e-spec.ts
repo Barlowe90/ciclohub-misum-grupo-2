@@ -9,6 +9,7 @@ import { CodigoActivacionEntity } from '../src/codigos-activacion/infrastructure
 import { EstadoCodigo } from '../src/codigos-activacion/domain/enums/estado-codigo';
 import { GestorEntity } from '../src/gestores/infrastructure/out/persistence/gestor.entity';
 import { EstadoGestor } from '../src/gestores/domain/enums/estado-gestor';
+import { TipoGestor } from '../src/gestores/domain/enums/tipo-gestor';
 import { EstadoUsuario } from '../src/shared/domain/enums/estado-usuario';
 import { UsuariosModule } from '../src/usuarios.module';
 
@@ -72,7 +73,12 @@ describe('POST /clientes/registro (e2e)', () => {
     await gestores.save({
       id: gestorId,
       nombre: 'Gestor de pruebas',
+      cif: 'P3001600B',
+      tipo: TipoGestor.AYUNTAMIENTO,
       estado: EstadoGestor.ACTIVO,
+      limiteDiarioMin: 60,
+      limiteSemanalMin: 180,
+      maxReservaMin: 30,
     });
   });
 
