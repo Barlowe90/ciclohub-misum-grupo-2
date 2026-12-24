@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { TokenEmisor, TokenPayload } from '../../../application/ports/token-emisor.port';
+import { TokenEmisor, TokenPayload } from '../../application/ports/token-emisor.port';
 
 @Injectable()
 export class JwtTokenEmisor extends TokenEmisor {

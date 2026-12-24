@@ -43,6 +43,10 @@ export abstract class Usuario<P extends UsuarioProps = UsuarioProps> extends Agg
     return this.props.estado;
   }
 
+  estaActivo(): boolean {
+    return this.props.estado === EstadoUsuario.ACTIVO;
+  }
+
   get fechaAlta(): Date {
     return new Date(this.props.fechaAlta);
   }

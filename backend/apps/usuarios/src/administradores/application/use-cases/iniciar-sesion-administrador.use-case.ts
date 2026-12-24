@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { PasswordHasher } from '../../../shared/application/ports/password-hasher.port';
+import { TokenEmisor } from '../../../shared/application/ports/token-emisor.port';
+import { CredencialesInvalidasError } from '../../../shared/domain/errors/credenciales-invalidas.error';
 import { EmailInvalidoError } from '../../../shared/domain/errors/email-invalido.error';
 import { Email } from '../../../shared/domain/value-objects/email';
 import { Administrador } from '../../domain/aggregates/administrador';
-import { CredencialesInvalidasError } from '../../domain/errors/administrador.errors';
 import { AdministradorRepository } from '../../domain/repositories/administrador.repository';
 import { IniciarSesionAdministradorCommand } from '../commands/iniciar-sesion-administrador.command';
-import { ROL_ADMINISTRADOR, TokenEmisor } from '../ports/token-emisor.port';
 
 export interface SesionAdministrador {
   accessToken: string;
@@ -30,7 +30,7 @@ export class IniciarSesionAdministradorUseCase {
     }
 
     return {
-      accessToken: await this.tokenEmisor.emitir({ sub: administrador.id, rol: ROL_ADMINISTRADOR }),
+      accessToken: await this.tokenEmisor.emitir({ sub: administrador.id, rol: 'ADMIN' }),
     };
   }
 

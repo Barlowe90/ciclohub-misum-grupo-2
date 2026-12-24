@@ -1,6 +1,7 @@
 export enum Rol {
   ADMIN = 'ADMIN',
   GESTOR = 'GESTOR',
+  CLIENTE = 'CLIENTE',
 }
 
 /**
