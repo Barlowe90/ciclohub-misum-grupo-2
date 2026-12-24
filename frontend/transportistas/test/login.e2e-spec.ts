@@ -125,4 +125,57 @@ describe('Inicio de sesión de transportistas', () => {
       reloj.mockRestore();
     }
   });
+
+  describe('Pruebas metamórficas', () => {
+    async function autenticar(email: string) {
+      const agente = request.agent(app.getHttpServer());
+
+      const respuesta = await agente.post('/auth/login').type('form').send({
+        email,
+        password: CREDENCIALES.password,
+      });
+
+      const panel = await agente.get('/panel');
+
+      return {
+        status: respuesta.status,
+        location: respuesta.headers.location,
+        tieneCookie: Boolean(respuesta.headers['set-cookie']),
+        panelStatus: panel.status,
+        usuarioAutenticado: panel.text.includes(`Hola, ${transportista.nombre}`),
+      };
+    }
+
+    it('RM-01: mantiene el resultado al convertir el correo a mayúsculas', async () => {
+      const original = await autenticar(CREDENCIALES.email);
+
+      const transformado = await autenticar(CREDENCIALES.email.toUpperCase());
+
+      expect(original).toEqual({
+        status: 302,
+        location: '/panel',
+        tieneCookie: true,
+        panelStatus: 200,
+        usuarioAutenticado: true,
+      });
+
+      expect(transformado).toEqual(original);
+    });
+
+    it('RM-02: mantiene el resultado al añadir espacios al correo', async () => {
+      const original = await autenticar(CREDENCIALES.email);
+
+      const transformado = await autenticar(`  ${CREDENCIALES.email}  `);
+
+      expect(original).toEqual({
+        status: 302,
+        location: '/panel',
+        tieneCookie: true,
+        panelStatus: 200,
+        usuarioAutenticado: true,
+      });
+
+      expect(transformado).toEqual(original);
+    });
+  });
 });
