@@ -1,6 +1,6 @@
 import { EmailInvalidoError } from '../errors/email-invalido.error';
 
-export const LONGITUD_MAXIMA_EMAIL = 30;
+export const LONGITUD_MAXIMA_EMAIL = 150;
 const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Email normalizado a minúsculas y sin espacios. */
