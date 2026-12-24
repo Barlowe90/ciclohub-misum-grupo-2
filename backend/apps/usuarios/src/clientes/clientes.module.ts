@@ -1,0 +1,24 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { CodigosActivacionModule } from '../codigos-activacion/codigos-activacion.module';
+import { Reloj } from '../shared/application/ports/reloj.port';
+import { RelojSistema } from '../shared/infrastructure/reloj-sistema';
+import { RegistroCuenta } from './application/ports/registro-cuenta.port';
+import { RegistrarClienteUseCase } from './application/use-cases/registrar-cliente.use-case';
+import { ClienteRepository } from './domain/repositories/cliente.repository';
+import { ClientesController } from './infrastructure/in/controllers/clientes.controller';
+import { ClienteEntity } from './infrastructure/out/persistence/cliente.entity';
+import { TypeOrmClienteRepository } from './infrastructure/out/persistence/typeorm-cliente.repository';
+import { TypeOrmRegistroCuenta } from './infrastructure/out/persistence/typeorm-registro-cuenta';
+
+@Module({
+  imports: [TypeOrmModule.forFeature([ClienteEntity]), CodigosActivacionModule],
+  controllers: [ClientesController],
+  providers: [
+    RegistrarClienteUseCase,
+    { provide: ClienteRepository, useClass: TypeOrmClienteRepository },
+    { provide: RegistroCuenta, useClass: TypeOrmRegistroCuenta },
+    { provide: Reloj, useClass: RelojSistema },
+  ],
+})
+export class ClientesModule {}

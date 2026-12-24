@@ -22,14 +22,14 @@ describe('Email', () => {
     expect(() => Email.crear(valor)).toThrow(EmailInvalidoError);
   });
 
-  it('acepta un email de 30 caracteres', () => {
-    const email = `${'a'.repeat(25)}@b.es`;
+  it('acepta un email de 150 caracteres', () => {
+    const email = `${'a'.repeat(145)}@b.es`;
 
-    expect(Email.crear(email).valor).toHaveLength(30);
+    expect(Email.crear(email).valor).toHaveLength(150);
   });
 
-  it('rechaza un email de 31 caracteres', () => {
-    const email = `${'a'.repeat(26)}@b.es`;
+  it('rechaza un email de 151 caracteres', () => {
+    const email = `${'a'.repeat(146)}@b.es`;
 
     expect(() => Email.crear(email)).toThrow(EmailInvalidoError);
   });
