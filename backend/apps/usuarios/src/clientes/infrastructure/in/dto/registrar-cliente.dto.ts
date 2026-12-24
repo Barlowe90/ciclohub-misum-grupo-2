@@ -6,6 +6,7 @@ import {
   IsString,
   Matches,
   MaxLength,
+  MinLength,
 } from 'class-validator';
 import { LONGITUD_MAXIMA_EMAIL } from '../../../../shared/domain/value-objects/email';
 import {
@@ -37,6 +38,11 @@ export class RegistrarClienteDto {
   @IsEmail()
   @MaxLength(LONGITUD_MAXIMA_EMAIL)
   email!: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(100)
+  password!: string;
 
   @IsString()
   @Matches(/\S/)

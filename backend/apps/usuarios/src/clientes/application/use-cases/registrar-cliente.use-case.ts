@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { HashCodigo } from '../../../codigos-activacion/application/ports/hash-codigo.port';
 import { CodigoActivacionRepository } from '../../../codigos-activacion/domain/repositories/codigo-activacion.repository';
+import { PasswordHasher } from '../../../shared/application/ports/password-hasher.port';
 import { Reloj } from '../../../shared/application/ports/reloj.port';
 import { Cliente } from '../../domain/aggregates/cliente';
 import {
@@ -26,6 +27,7 @@ export class RegistrarClienteUseCase {
     private readonly hash: HashCodigo,
     private readonly clientes: ClienteRepository,
     private readonly registro: RegistroCuenta,
+    private readonly passwordHasher: PasswordHasher,
     private readonly reloj: Reloj,
   ) {}
 
@@ -38,6 +40,8 @@ export class RegistrarClienteUseCase {
       throw new CodigoActivacionInvalidoError();
     }
 
+    const passwordHash = await this.passwordHasher.hashear(command.password);
+
     /**
      * Valida los datos, asocia el cliente al gestor del código y lo canjea en
      * memoria. Nada se guarda hasta `registro.registrar`.
@@ -47,6 +51,7 @@ export class RegistrarClienteUseCase {
       {
         id: randomUUID(),
         email: command.email,
+        passwordHash,
         nombre: command.nombre,
         apellidos: command.apellidos,
         telefono: command.telefono,
@@ -56,7 +61,7 @@ export class RegistrarClienteUseCase {
       ahora,
     );
 
-    if (await this.clientes.existeEmailEnGestor(cliente.gestorId, cliente.email)) {
+    if (await this.clientes.existeEmail(cliente.email)) {
       throw new EmailYaRegistradoError(cliente.email.valor);
     }
 

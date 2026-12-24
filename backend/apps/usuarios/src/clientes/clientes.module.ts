@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CodigosActivacionModule } from '../codigos-activacion/codigos-activacion.module';
+import { PasswordHasher } from '../shared/application/ports/password-hasher.port';
 import { Reloj } from '../shared/application/ports/reloj.port';
 import { RelojSistema } from '../shared/infrastructure/reloj-sistema';
+import { ScryptPasswordHasher } from '../shared/infrastructure/security/scrypt-password-hasher';
 import { RegistroCuenta } from './application/ports/registro-cuenta.port';
 import { RegistrarClienteUseCase } from './application/use-cases/registrar-cliente.use-case';
 import { ClienteRepository } from './domain/repositories/cliente.repository';
@@ -18,6 +20,7 @@ import { TypeOrmRegistroCuenta } from './infrastructure/out/persistence/typeorm-
     RegistrarClienteUseCase,
     { provide: ClienteRepository, useClass: TypeOrmClienteRepository },
     { provide: RegistroCuenta, useClass: TypeOrmRegistroCuenta },
+    { provide: PasswordHasher, useClass: ScryptPasswordHasher },
     { provide: Reloj, useClass: RelojSistema },
   ],
 })

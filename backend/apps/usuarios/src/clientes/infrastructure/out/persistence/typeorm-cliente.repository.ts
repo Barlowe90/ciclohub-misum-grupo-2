@@ -14,7 +14,7 @@ export class TypeOrmClienteRepository extends ClienteRepository {
     super();
   }
 
-  existeEmailEnGestor(gestorId: string, email: Email): Promise<boolean> {
-    return this.repositorio.existsBy({ gestorId, email: email.valor });
+  existeEmail(email: Email): Promise<boolean> {
+    return this.repositorio.existsBy({ email: email.valor });
   }
 }

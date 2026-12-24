@@ -9,7 +9,7 @@ import {
   CodigoActivacionInvalidoError,
   EmailYaRegistradoError,
 } from '../../../domain/errors/cliente.errors';
-import { ClienteEntity, UQ_CLIENTES_GESTOR_EMAIL } from './cliente.entity';
+import { ClienteEntity, UQ_CLIENTES_EMAIL } from './cliente.entity';
 import { ClienteMapper } from './cliente.mapper';
 
 /** Código de PostgreSQL para la violación de una restricción única. */
@@ -53,5 +53,5 @@ const esEmailDuplicado = (error: unknown): boolean => {
     return false;
   }
   const { code, constraint } = error.driverError as { code?: string; constraint?: string };
-  return code === VIOLACION_UNICIDAD && constraint === UQ_CLIENTES_GESTOR_EMAIL;
+  return code === VIOLACION_UNICIDAD && constraint === UQ_CLIENTES_EMAIL;
 };

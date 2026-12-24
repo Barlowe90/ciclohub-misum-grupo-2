@@ -24,6 +24,7 @@ describe('POST /clientes/registro (e2e)', () => {
     nombre: 'Ana',
     apellidos: 'García López',
     email: 'ana@example.com',
+    password: 'contrasena-segura',
     telefono: '+34600111222',
     fechaNacimiento: '2000-05-01',
     idioma: 'ES',
@@ -119,6 +120,7 @@ describe('POST /clientes/registro (e2e)', () => {
     expect(cliente.gestorId).toBe(gestorId);
     expect(cliente.nombre).toBe(datosCliente.nombre);
     expect(cliente.email).toBe(datosCliente.email);
+    expect(cliente.passwordHash).not.toContain(datosCliente.password);
 
     const codigoGuardado = await codigos.findOneByOrFail({ id });
 
@@ -214,6 +216,17 @@ describe('POST /clientes/registro (e2e)', () => {
 
     expect(codigoGuardado.estado).toBe(EstadoCodigo.EMITIDO);
     expect(codigoGuardado.usadoPor).toBeNull();
+  });
+
+  it.each([undefined, 'corta'])('400: rechaza la contraseña %s', async (password) => {
+    const { codigo } = await crearCodigo();
+
+    await request(app.getHttpServer())
+      .post('/clientes/registro')
+      .send({ ...datosCliente, password, codigo })
+      .expect(400);
+
+    expect(await clientes.countBy({ gestorId })).toBe(0);
   });
 
   it('400: rechaza un email con formato inválido', async () => {

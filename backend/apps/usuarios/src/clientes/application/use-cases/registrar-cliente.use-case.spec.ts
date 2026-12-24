@@ -22,8 +22,9 @@ describe('RegistrarClienteUseCase', () => {
 
   let buscarPorHash: jest.Mock;
   let calcular: jest.Mock;
-  let existeEmailEnGestor: jest.Mock;
+  let existeEmail: jest.Mock;
   let registrar: jest.Mock;
+  let hashear: jest.Mock;
 
   beforeEach(() => {
     codigo = CodigoActivacion.emitir(
@@ -41,14 +42,16 @@ describe('RegistrarClienteUseCase', () => {
       nombre: 'Ana',
       apellidos: 'García López',
       email: 'ana@example.com',
+      password: 'contrasena-segura',
       telefono: '+34600111222',
       fechaNacimiento: new Date('2000-05-01'),
     };
 
     buscarPorHash = jest.fn().mockResolvedValue(codigo);
     calcular = jest.fn().mockReturnValue('hash-codigo');
-    existeEmailEnGestor = jest.fn().mockResolvedValue(false);
+    existeEmail = jest.fn().mockResolvedValue(false);
     registrar = jest.fn().mockResolvedValue(undefined);
+    hashear = jest.fn().mockResolvedValue('hash-password');
 
     casoDeUso = new RegistrarClienteUseCase(
       {
@@ -57,8 +60,9 @@ describe('RegistrarClienteUseCase', () => {
         guardar: jest.fn(),
       },
       { calcular },
-      { existeEmailEnGestor },
+      { existeEmail },
       { registrar },
+      { hashear, verificar: jest.fn() },
       { ahora: () => new Date(AHORA) },
     );
   });
@@ -91,6 +95,15 @@ describe('RegistrarClienteUseCase', () => {
       expect(codigoGuardado.usadoPor).toBe(resultado.id);
     });
 
+    it('guarda el hash de la contraseña', async () => {
+      await casoDeUso.ejecutar(command);
+
+      const [clienteGuardado] = registrar.mock.calls[0] as [Cliente];
+
+      expect(hashear).toHaveBeenCalledWith(command.password);
+      expect(clienteGuardado.passwordHash).toBe('hash-password');
+    });
+
     it('busca el código de activación mediante su hash', async () => {
       await casoDeUso.ejecutar(command);
 
@@ -105,7 +118,7 @@ describe('RegistrarClienteUseCase', () => {
 
       await expect(casoDeUso.ejecutar(command)).rejects.toThrow(CodigoActivacionInvalidoError);
 
-      expect(existeEmailEnGestor).not.toHaveBeenCalled();
+      expect(existeEmail).not.toHaveBeenCalled();
       expect(registrar).not.toHaveBeenCalled();
     });
 
@@ -117,12 +130,12 @@ describe('RegistrarClienteUseCase', () => {
       expect(registrar).not.toHaveBeenCalled();
     });
 
-    it('rechaza un email ya registrado en el mismo gestor', async () => {
-      existeEmailEnGestor.mockResolvedValue(true);
+    it('rechaza un email ya registrado', async () => {
+      existeEmail.mockResolvedValue(true);
 
       await expect(casoDeUso.ejecutar(command)).rejects.toThrow(EmailYaRegistradoError);
 
-      expect(existeEmailEnGestor).toHaveBeenCalledWith(GESTOR_ID, Email.crear(command.email));
+      expect(existeEmail).toHaveBeenCalledWith(Email.crear(command.email));
 
       expect(registrar).not.toHaveBeenCalled();
     });

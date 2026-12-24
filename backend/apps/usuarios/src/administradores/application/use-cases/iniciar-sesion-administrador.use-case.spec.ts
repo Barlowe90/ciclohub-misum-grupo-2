@@ -25,7 +25,7 @@ describe('IniciarSesionAdministradorUseCase', () => {
     emitir = jest.fn().mockResolvedValue('token');
     casoDeUso = new IniciarSesionAdministradorUseCase(
       { buscarPorEmail },
-      { verificar },
+      { hashear: jest.fn(), verificar },
       { emitir },
     );
   });

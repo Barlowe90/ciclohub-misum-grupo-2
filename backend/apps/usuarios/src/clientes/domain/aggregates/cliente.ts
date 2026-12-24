@@ -16,6 +16,7 @@ export const LONGITUD_MAXIMA_NOMBRE = 100;
 export const LONGITUD_MAXIMA_APELLIDOS = 150;
 
 export interface ClienteProps extends UsuarioProps {
+  passwordHash: string;
   apellidos: string;
   fechaNacimiento: Date;
   telefono: Telefono;
@@ -26,6 +27,7 @@ export interface ClienteProps extends UsuarioProps {
 export interface ActivarClienteDatos {
   id: string;
   email: string;
+  passwordHash: string;
   nombre: string;
   apellidos: string;
   telefono: string;
@@ -59,6 +61,7 @@ export class Cliente extends Usuario<ClienteProps> {
       id: textoObligatorio(datos.id, 'id'),
       gestorId: codigo.gestorId,
       email: Email.crear(textoObligatorio(datos.email, 'email')),
+      passwordHash: textoObligatorio(datos.passwordHash, 'passwordHash'),
       nombre: textoConLimite(datos.nombre, 'nombre', LONGITUD_MAXIMA_NOMBRE),
       apellidos: textoConLimite(datos.apellidos, 'apellidos', LONGITUD_MAXIMA_APELLIDOS),
       telefono: Telefono.crear(textoObligatorio(datos.telefono, 'telefono')),
@@ -77,6 +80,10 @@ export class Cliente extends Usuario<ClienteProps> {
 
   static reconstruir(props: ClienteProps): Cliente {
     return new Cliente({ ...props });
+  }
+
+  get passwordHash(): string {
+    return this.props.passwordHash;
   }
 
   get apellidos(): string {
