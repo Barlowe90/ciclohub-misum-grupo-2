@@ -1,0 +1,159 @@
+@baseUrl = http://127.0.0.1:18080
+@adminEmail = email
+@adminPassword = pw
+@gestorBasico = {{crearGestorBasico.response.body.$.id}}
+@gestorPremium = {{crearGestorPremium.response.body.$.id}}
+
+### Obtener token de administrador
+# @name loginAdmin
+POST {{baseUrl}}/administradores/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### SCRUM-28 - Crear gestor pendiente para el plan Básico (201)
+# @name crearGestorBasico
+POST {{baseUrl}}/gestores
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "nombre": "Gestor de prueba Básico",
+  "cif": "P{{$randomInt 1000000 10000000}}A",
+  "tipo": "OTRO",
+  "politicaUso": {
+    "limiteDiarioMin": 60,
+    "limiteSemanalMin": 180,
+    "maxReservaMin": 30
+  }
+}
+
+### SCRUM-28 - Activar con plan Básico (200)
+POST {{baseUrl}}/gestores/activar
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "gestorId": "{{gestorBasico}}",
+  "plan": "BASICO"
+}
+
+### SCRUM-28 - Crear gestor pendiente para el plan Premium (201)
+# @name crearGestorPremium
+POST {{baseUrl}}/gestores
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "nombre": "Gestor de prueba Premium",
+  "cif": "P{{$randomInt 1000000 10000000}}B",
+  "tipo": "OTRO",
+  "politicaUso": {
+    "limiteDiarioMin": 60,
+    "limiteSemanalMin": 180,
+    "maxReservaMin": 30
+  }
+}
+
+### SCRUM-28 - Activar con plan Premium (200)
+POST {{baseUrl}}/gestores/activar
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "gestorId": "{{gestorPremium}}",
+  "plan": "PREMIUM"
+}
+
+### SCRUM-28 - Plan inválido (400)
+POST {{baseUrl}}/gestores/activar
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "gestorId": "{{gestorBasico}}",
+  "plan": "GOLD"
+}
+
+### SCRUM-28 - Sin plan (400)
+POST {{baseUrl}}/gestores/activar
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "gestorId": "{{gestorBasico}}"
+}
+
+### SCRUM-28 - Sin autenticación (401)
+POST {{baseUrl}}/gestores/activar
+Content-Type: application/json
+
+{
+  "gestorId": "{{gestorBasico}}",
+  "plan": "BASICO"
+}
+
+### SCRUM-28 - Token inválido (401)
+POST {{baseUrl}}/gestores/activar
+Content-Type: application/json
+Authorization: Bearer invalido
+
+{
+  "gestorId": "{{gestorBasico}}",
+  "plan": "BASICO"
+}
+
+### SCRUM-28 - Gestor inexistente (404)
+POST {{baseUrl}}/gestores/activar
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "gestorId": "550e8400-e29b-41d4-a716-446655449999",
+  "plan": "BASICO"
+}
+
+### SCRUM-28 - Repetir la primera activación (409)
+POST {{baseUrl}}/gestores/activar
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "gestorId": "{{gestorBasico}}",
+  "plan": "PREMIUM"
+}
+
+### SCRUM-28 - Crear un gestor con CIF duplicado (409)
+POST {{baseUrl}}/gestores
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "nombre": "Gestor duplicado",
+  "cif": "{{crearGestorBasico.response.body.$.cif}}",
+  "tipo": "OTRO",
+  "politicaUso": {
+    "limiteDiarioMin": 60,
+    "limiteSemanalMin": 180,
+    "maxReservaMin": 30
+  }
+}
+
+### SCRUM-28 - Política de uso inválida (400)
+POST {{baseUrl}}/gestores
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+{
+  "nombre": "Gestor con política inválida",
+  "cif": "P{{$randomInt 1000000 10000000}}C",
+  "tipo": "OTRO",
+  "politicaUso": {
+    "limiteDiarioMin": 60,
+    "limiteSemanalMin": 59,
+    "maxReservaMin": 30
+  }
+}
