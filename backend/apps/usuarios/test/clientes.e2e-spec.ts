@@ -218,7 +218,20 @@ describe('POST /clientes/registro (e2e)', () => {
     expect(codigoGuardado.usadoPor).toBeNull();
   });
 
-  it.each([undefined, 'corta'])('400: rechaza la contraseña %s', async (password) => {
+  it.each([8, 100])('201: acepta una contraseña de %i caracteres', async (longitud) => {
+    const { codigo } = await crearCodigo();
+
+    await request(app.getHttpServer())
+      .post('/clientes/registro')
+      .send({ ...datosCliente, password: 'a'.repeat(longitud), codigo })
+      .expect(201);
+  });
+
+  it.each([
+    ['ausente', undefined],
+    ['de 7 caracteres', 'a'.repeat(7)],
+    ['de 101 caracteres', 'a'.repeat(101)],
+  ])('400: rechaza una contraseña %s', async (_caso, password) => {
     const { codigo } = await crearCodigo();
 
     await request(app.getHttpServer())

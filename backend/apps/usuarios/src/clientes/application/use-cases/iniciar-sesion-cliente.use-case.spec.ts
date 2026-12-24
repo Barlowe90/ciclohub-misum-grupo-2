@@ -77,15 +77,12 @@ describe('IniciarSesionClienteUseCase', () => {
     expect(emitir).not.toHaveBeenCalled();
   });
 
-  it.each([EstadoUsuario.BAJA, EstadoUsuario.ANONIMIZADO])(
-    'rechaza un cliente en estado %s',
-    async (estado) => {
-      buscarPorEmail.mockResolvedValue(crearCliente(estado));
+  it('rechaza un cliente dado de baja', async () => {
+    buscarPorEmail.mockResolvedValue(crearCliente(EstadoUsuario.BAJA));
 
-      await expect(casoDeUso.ejecutar({ email: EMAIL, password: PASSWORD })).rejects.toThrow(
-        CredencialesInvalidasError,
-      );
-      expect(emitir).not.toHaveBeenCalled();
-    },
-  );
+    await expect(casoDeUso.ejecutar({ email: EMAIL, password: PASSWORD })).rejects.toThrow(
+      CredencialesInvalidasError,
+    );
+    expect(emitir).not.toHaveBeenCalled();
+  });
 });

@@ -20,7 +20,7 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e:gateway": "jest --config ./apps/api-gateway/test/jest-e2e.json",
+    "test:e2e:gateway": "jest --config ./apps/api-gateway/test/jest-e2e.json --runInBand",
     "test:e2e:flota": "jest --config ./apps/flota/test/jest-e2e.json",
     "test:e2e:usuarios": "jest --config ./apps/usuarios/test/jest-e2e.json --runInBand",
     "test:e2e:operaciones": "jest --config ./apps/operaciones/test/jest-e2e.json",

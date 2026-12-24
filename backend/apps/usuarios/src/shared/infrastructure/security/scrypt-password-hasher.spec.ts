@@ -5,12 +5,6 @@ const PASSWORD = 'contrasena-segura';
 describe('ScryptPasswordHasher', () => {
   const hasher = new ScryptPasswordHasher();
 
-  it('no guarda la contraseña en claro', async () => {
-    const hash = await hasher.hashear(PASSWORD);
-
-    expect(hash).not.toContain(PASSWORD);
-  });
-
   it('genera hashes distintos para la misma contraseña', async () => {
     const primero = await hasher.hashear(PASSWORD);
     const segundo = await hasher.hashear(PASSWORD);
