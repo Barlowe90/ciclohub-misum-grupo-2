@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
 import bcrypt from 'bcryptjs';
 import { DataService } from '../data/data.service';
 import { Transportista } from '../data/models';
@@ -107,6 +107,60 @@ describe('AuthService', () => {
       await expect(service.register(formulario())).rejects.toThrow(ConflictException);
 
       expect(createTransportista).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('login', () => {
+    let transportista: Transportista;
+
+    beforeEach(async () => {
+      transportista = {
+        id: 't-1',
+        nombre: 'Ana López',
+        email: 'ana@ejemplo.com',
+        password: await bcrypt.hash(PASSWORD, 4),
+        createdAt: '2026-01-01T00:00:00.000Z',
+      };
+    });
+
+    it('autentica al transportista con credenciales correctas', async () => {
+      findTransportistaByEmail.mockResolvedValue(transportista);
+
+      const resultado = await service.login({
+        email: transportista.email,
+        password: PASSWORD,
+      });
+
+      expect(resultado).toEqual({
+        id: transportista.id,
+        nombre: transportista.nombre,
+        email: transportista.email,
+        createdAt: transportista.createdAt,
+      });
+
+      expect(resultado).not.toHaveProperty('password');
+    });
+
+    it('rechaza una contraseña incorrecta', async () => {
+      findTransportistaByEmail.mockResolvedValue(transportista);
+
+      await expect(
+        service.login({
+          email: transportista.email,
+          password: 'incorrecta',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('rechaza un correo no registrado', async () => {
+      findTransportistaByEmail.mockResolvedValue(null);
+
+      await expect(
+        service.login({
+          email: 'desconocido@ejemplo.com',
+          password: PASSWORD,
+        }),
+      ).rejects.toThrow(UnauthorizedException);
     });
   });
 });
