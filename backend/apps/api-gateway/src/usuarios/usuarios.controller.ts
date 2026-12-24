@@ -17,6 +17,28 @@ export class UsuariosController {
     return resultado.body;
   }
 
+  @Post('clientes/registro')
+  async registrarCliente(
+    @Body() body: unknown,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.usuariosClient.post('/clientes/registro', body);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
+
+  @Post('clientes/login')
+  async loginCliente(
+    @Body() body: unknown,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.usuariosClient.post('/clientes/login', body);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
+
   @Post('gestores')
   async crearGestor(
     @Body() body: unknown,
