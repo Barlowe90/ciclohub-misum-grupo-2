@@ -1,0 +1,128 @@
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import bcrypt from 'bcryptjs';
+import request from 'supertest';
+import { App } from 'supertest/types';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
+import { DataService } from '../src/data/data.service';
+import { Transportista } from '../src/data/models';
+
+describe('Inicio de sesión de transportistas', () => {
+  let app: NestExpressApplication;
+  let transportista: Transportista;
+
+  const CREDENCIALES = {
+    email: 'ana@ejemplo.com',
+    password: 'secreta123',
+  };
+
+  beforeAll(async () => {
+    transportista = {
+      id: 't-1',
+      nombre: 'Ana López',
+      email: CREDENCIALES.email,
+      password: await bcrypt.hash(CREDENCIALES.password, 4),
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+
+    const modulo = await Test.createTestingModule({
+      imports: [AppModule],
+    })
+      .overrideProvider(DataService)
+      .useValue({
+        findTransportistaByEmail: (email: string) =>
+          Promise.resolve(email === transportista.email ? transportista : null),
+      })
+      .compile();
+
+    app = modulo.createNestApplication<NestExpressApplication>();
+
+    configureApp(app);
+
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('inicia sesión y permite acceder al área privada', async () => {
+    const agente = request.agent(app.getHttpServer());
+
+    const respuesta = await agente
+      .post('/auth/login')
+      .type('form')
+      .send(CREDENCIALES)
+      .expect(302)
+      .expect('Location', '/panel');
+
+    expect(respuesta.headers['set-cookie']).toEqual(
+      expect.arrayContaining([expect.stringContaining('transportistas.sid=')]),
+    );
+
+    const panel = await agente.get('/panel').expect(200);
+
+    expect(panel.text).toContain('Hola, Ana López');
+  });
+
+  it.each([
+    {
+      email: CREDENCIALES.email,
+      password: 'incorrecta',
+    },
+    {
+      email: 'desconocido@ejemplo.com',
+      password: CREDENCIALES.password,
+    },
+  ])('rechaza credenciales incorrectas', async (credenciales) => {
+    const agente = request.agent(app.getHttpServer());
+
+    const respuesta = await agente.post('/auth/login').type('form').send(credenciales).expect(401);
+
+    expect(respuesta.text).toContain('Email o contraseña incorrectos.');
+
+    expect(respuesta.headers['set-cookie']).toBeUndefined();
+
+    await agente.get('/panel').expect(302).expect('Location', '/auth/login');
+  });
+
+  it('impide acceder al panel sin sesión', async () => {
+    await request(app.getHttpServer() as App)
+      .get('/panel')
+      .expect(302)
+      .expect('Location', '/auth/login');
+  });
+
+  it('impide acceder al panel con una sesión caducada', async () => {
+    const respuesta = await request(app.getHttpServer() as App)
+      .post('/auth/login')
+      .type('form')
+      .send(CREDENCIALES)
+      .expect(302);
+
+    const cookies: unknown = respuesta.headers['set-cookie'];
+
+    const cookieHeader: unknown = Array.isArray(cookies) ? cookies[0] : cookies;
+
+    if (typeof cookieHeader !== 'string') {
+      throw new Error('No se ha recibido la cookie de sesión');
+    }
+
+    const cookie = cookieHeader.split(';')[0];
+
+    const nueveHoras = 9 * 60 * 60 * 1000;
+
+    const reloj = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + nueveHoras);
+
+    try {
+      await request(app.getHttpServer() as App)
+        .get('/panel')
+        .set('Cookie', cookie)
+        .expect(302)
+        .expect('Location', '/auth/login');
+    } finally {
+      reloj.mockRestore();
+    }
+  });
+});

@@ -1,0 +1,11 @@
+{
+  "transportistas": [
+    {
+      "id": "t-1",
+      "nombre": "Adri R",
+      "email": "adri@ciclohub.com",
+      "password": "$2b$04$jo2H6TlhYGFysTDLaG4AfuIAbbKZRmUiR/G0/yyPlQG5cH3v38spu",
+      "createdAt": "2026-01-01T00:00:00.000Z"
+    }
+  ]
+}
