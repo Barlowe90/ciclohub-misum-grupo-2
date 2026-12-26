@@ -1,0 +1,56 @@
+# SCRUM-13 y SCRUM-18: Generar un código, enviarlo por correo y consultar los pendientes.
+# Hay que arrancar los servicios con RESEND_API_KEY (en .env)
+# Crear anteriormente un gestor en activar-gestor.rest y copiar su id
+
+@baseUrl = http://localhost:8080/api
+@tokenGestor = pega-aqui-el-token
+@email = tu-correo@example.com
+
+### SCRUM-18 - Generar y enviar un código (201)
+POST {{baseUrl}}/codigos-activacion
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{
+  "email": "{{email}}"
+}
+
+### SCRUM-18 - Reenviar: repetir la petición anula el código anterior (201)
+POST {{baseUrl}}/codigos-activacion
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{
+  "email": "{{email}}"
+}
+
+### SCRUM-18 - Consultar los códigos pendientes (200)
+GET {{baseUrl}}/codigos-activacion
+Authorization: Bearer {{tokenGestor}}
+
+### SCRUM-18 - Email no válido (400)
+POST {{baseUrl}}/codigos-activacion
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{
+  "email": "ana@"
+}
+
+### SCRUM-18 - Sin email (400)
+POST {{baseUrl}}/codigos-activacion
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{}
+
+### SCRUM-18 - Enviar sin autenticación (401)
+POST {{baseUrl}}/codigos-activacion
+Content-Type: application/json
+
+{
+  "email": "{{email}}"
+}
+
+### SCRUM-18 - Consultar sin autenticación (401)
+GET {{baseUrl}}/codigos-activacion

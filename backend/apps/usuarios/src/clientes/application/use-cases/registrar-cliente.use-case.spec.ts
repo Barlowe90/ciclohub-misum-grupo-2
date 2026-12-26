@@ -31,6 +31,7 @@ describe('RegistrarClienteUseCase', () => {
       {
         id: 'codigo-1',
         gestorId: GESTOR_ID,
+        email: Email.crear('ana@ejemplo.com'),
         codigoHash: 'hash-codigo',
         validoHasta: new Date('2026-12-24T10:00:00Z'),
       },
@@ -58,6 +59,8 @@ describe('RegistrarClienteUseCase', () => {
         buscarPorId: jest.fn(),
         buscarPorHash,
         guardar: jest.fn(),
+        anularAnteriores: jest.fn(),
+        buscarPendientes: jest.fn(),
       },
       { calcular },
       { existeEmail, buscarPorEmail: jest.fn() },

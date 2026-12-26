@@ -40,6 +40,7 @@ describe('POST /clientes/registro (e2e)', () => {
     await codigos.save({
       id,
       gestorId: gestor,
+      email: datosCliente.email,
       codigoHash: createHash('sha256').update(codigo).digest('hex'),
       validoDesde: new Date(ahora - 86400000),
       validoHasta: new Date(ahora + (caducado ? -60000 : 86400000)),

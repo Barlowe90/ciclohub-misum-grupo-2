@@ -5,12 +5,14 @@ import {
   CodigoFueraDeValidezError,
 } from '../errors/codigo-activacion.errors';
 import { CodigoActivacion } from './codigo-activacion';
+import { Email } from '../../../shared/domain/value-objects/email';
 
 const t = (dia: number): Date => new Date(Date.UTC(2026, 11, dia, 10));
+const EMAIL = Email.crear('ana@ejemplo.com');
 
 const emitido = (): CodigoActivacion => {
   const codigo = CodigoActivacion.emitir(
-    { id: 'cod-1', gestorId: 'gestor-1', codigoHash: 'hash-abc', validoHasta: t(15) },
+    { id: 'cod-1', gestorId: 'gestor-1', email: EMAIL, codigoHash: 'hash-abc', validoHasta: t(15) },
     t(1),
   );
   codigo.extraerEventos();
@@ -23,11 +25,15 @@ describe('CodigoActivacion', () => {
     expect(codigo.estado).toBe(EstadoCodigo.EMITIDO);
     expect(codigo.puedeCanjearse(t(10))).toBe(true);
     expect(codigo.puedeCanjearse(t(16))).toBe(false);
+    expect(codigo.email).toBe(EMAIL);
   });
 
   it('rechaza una validez que termina antes de emitirse', () => {
     expect(() =>
-      CodigoActivacion.emitir({ id: 'c', gestorId: 'g', codigoHash: 'h', validoHasta: t(1) }, t(2)),
+      CodigoActivacion.emitir(
+        { id: 'c', gestorId: 'g', email: EMAIL, codigoHash: 'h', validoHasta: t(1) },
+        t(2),
+      ),
     ).toThrow(PeriodoInvalidoError);
   });
 

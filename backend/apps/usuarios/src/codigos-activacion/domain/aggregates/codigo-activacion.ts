@@ -14,10 +14,13 @@ import {
   CodigoActivacionEmitido,
   CodigoActivacionRevocado,
 } from '../events/codigo-activacion.events';
+import { Email } from '../../../shared/domain/value-objects/email';
 
 export interface CodigoActivacionProps {
   id: string;
   gestorId: string;
+  /** Usuario autorizado por el gestor, a quien se envía el código. */
+  email: Email;
   /** Hash del código en claro. */
   codigoHash: string;
   validez: Periodo;
@@ -28,6 +31,8 @@ export interface CodigoActivacionProps {
 export interface EmitirCodigoDatos {
   id: string;
   gestorId: string;
+  /** Usuario autorizado por el gestor, a quien se envía el código. */
+  email: Email;
   /** Hash del código en claro. */
   codigoHash: string;
   validoHasta: Date;
@@ -49,6 +54,7 @@ export class CodigoActivacion extends AggregateRoot {
     const codigo = new CodigoActivacion({
       id: textoObligatorio(datos.id, 'id'),
       gestorId: textoObligatorio(datos.gestorId, 'gestorId'),
+      email: datos.email,
       codigoHash: textoObligatorio(datos.codigoHash, 'codigoHash'),
       validez: Periodo.cerrado(ahora, datos.validoHasta),
       estado: EMITIDO,
@@ -69,6 +75,10 @@ export class CodigoActivacion extends AggregateRoot {
 
   get gestorId(): string {
     return this.props.gestorId;
+  }
+
+  get email(): Email {
+    return this.props.email;
   }
 
   get codigoHash(): string {
