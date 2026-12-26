@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   HttpCode,
   HttpStatus,
+  HttpException,
   NotFoundException,
   Post,
   UseGuards,
@@ -18,12 +19,22 @@ import {
   Rol,
   UsuarioAutenticado,
 } from '../../../../shared/infrastructure/auth/usuario-autenticado';
-import { GenerarCodigoActivacionUseCase } from '../../../application/use-cases/generar-codigo-activacion.use-case';
 import {
-  GestorNoActivoError,
-  GestorNoEncontradoError,
-} from '../../../domain/errors/codigo-activacion.errors';
+  GenerarCodigoActivacionUseCase,
+  ErrorGenerarCodigo,
+} from '../../../application/use-cases/generar-codigo-activacion.use-case';
+import { GestorNoEncontradoError } from '../../../domain/errors/codigo-activacion.errors';
 import { EmailInvalidoError } from '../../../../shared/domain/errors/email-invalido.error';
+
+const aExcepcionHttp = (error: ErrorGenerarCodigo): HttpException => {
+  if (error instanceof EmailInvalidoError) {
+    return new BadRequestException(error.message);
+  }
+  if (error instanceof GestorNoEncontradoError) {
+    return new NotFoundException(error.message);
+  }
+  return new ConflictException(error.message);
+};
 
 interface GenerarCodigoRequest {
   email?: unknown;
@@ -55,24 +66,11 @@ export class CodigosActivacionController {
     if (typeof email !== 'string') {
       throw new BadRequestException('El email del usuario es obligatorio');
     }
-    try {
-      const generado = await this.generarCodigo.ejecutar({ gestorId, email });
-      return {
-        id: generado.id,
-        codigo: generado.codigo,
-        validoHasta: generado.validoHasta.toISOString(),
-      };
-    } catch (error) {
-      if (error instanceof EmailInvalidoError) {
-        throw new BadRequestException(error.message);
-      }
-      if (error instanceof GestorNoActivoError) {
-        throw new ConflictException(error.message);
-      }
-      if (error instanceof GestorNoEncontradoError) {
-        throw new NotFoundException(error.message);
-      }
-      throw error;
+    const resultado = await this.generarCodigo.ejecutar({ gestorId, email });
+    if (resultado.isLeft()) {
+      throw aExcepcionHttp(resultado.value);
     }
+    const { id, codigo, validoHasta } = resultado.value;
+    return { id, codigo, validoHasta: validoHasta.toISOString() };
   }
 }

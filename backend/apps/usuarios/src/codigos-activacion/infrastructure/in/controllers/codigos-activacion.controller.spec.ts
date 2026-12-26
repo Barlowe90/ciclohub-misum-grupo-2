@@ -12,6 +12,7 @@ import {
 } from '../../../domain/errors/codigo-activacion.errors';
 import { CodigosActivacionController } from './codigos-activacion.controller';
 import { EmailInvalidoError } from '../../../../shared/domain/errors/email-invalido.error';
+import { left, right } from '@app/shared-kernel';
 
 const GESTOR = { sub: 'usuario-1', rol: Rol.GESTOR, gestorId: 'gestor-1' };
 const BODY = { email: 'ana@ejemplo.com' };
@@ -21,11 +22,13 @@ describe('CodigosActivacionController', () => {
   let controller: CodigosActivacionController;
 
   beforeEach(() => {
-    ejecutar = jest.fn().mockResolvedValue({
-      id: 'codigo-1',
-      codigo: '7K2M-QX9D-4HRT',
-      validoHasta: new Date('2026-12-24T10:00:00Z'),
-    });
+    ejecutar = jest.fn().mockResolvedValue(
+      right({
+        id: 'codigo-1',
+        codigo: '7K2M-QX9D-4HRT',
+        validoHasta: new Date('2026-12-24T10:00:00Z'),
+      }),
+    );
     controller = new CodigosActivacionController({
       ejecutar,
     } as unknown as GenerarCodigoActivacionUseCase);
@@ -47,23 +50,18 @@ describe('CodigosActivacionController', () => {
     expect(ejecutar).not.toHaveBeenCalled();
   });
 
-  it('traduce un gestor inactivo a 409', async () => {
-    ejecutar.mockRejectedValue(new GestorNoActivoError('gestor-1'));
-    await expect(controller.generar(GESTOR, BODY)).rejects.toThrow(ConflictException);
-  });
+  it.each([
+    ['un email no válido', 400, new EmailInvalidoError('ana@'), BadRequestException],
+    ['un gestor inexistente', 404, new GestorNoEncontradoError('gestor-1'), NotFoundException],
+    ['un gestor inactivo', 409, new GestorNoActivoError('gestor-1'), ConflictException],
+  ])('traduce %s a %i', async (_caso, _estado, error, excepcion) => {
+    ejecutar.mockResolvedValue(left(error));
 
-  it('traduce un gestor inexistente a 404', async () => {
-    ejecutar.mockRejectedValue(new GestorNoEncontradoError('gestor-1'));
-    await expect(controller.generar(GESTOR, BODY)).rejects.toThrow(NotFoundException);
+    await expect(controller.generar(GESTOR, BODY)).rejects.toThrow(excepcion);
   });
 
   it('deja pasar cualquier otro error', async () => {
     ejecutar.mockRejectedValue(new Error('fallo inesperado'));
     await expect(controller.generar(GESTOR, BODY)).rejects.toThrow('fallo inesperado');
-  });
-
-  it('traduce un email no válido a 400', async () => {
-    ejecutar.mockRejectedValue(new EmailInvalidoError('ana@'));
-    await expect(controller.generar(GESTOR, BODY)).rejects.toThrow(BadRequestException);
   });
 });

@@ -13,10 +13,26 @@ import { GenerarCodigoActivacionCommand } from '../commands/generar-codigo-activ
 import { GeneradorCodigo } from '../ports/generador-codigo.port';
 import { HashCodigo } from '../ports/hash-codigo.port';
 import { Email } from '../../../shared/domain/value-objects/email';
+import { EmailInvalidoError } from '../../../shared/domain/errors/email-invalido.error';
+import { Either, left, right } from '@app/shared-kernel';
+
+export type ErrorGenerarCodigo = GestorNoEncontradoError | GestorNoActivoError | EmailInvalidoError;
 
 export const DIAS_VALIDEZ_CODIGO = 7;
 export const MAX_INTENTOS_CODIGO_UNICO = 3;
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
+
+/** `Email.crear` lanza el error y se convierte en un resultado. */
+const crearEmail = (valor: string): Either<EmailInvalidoError, Email> => {
+  try {
+    return right(Email.crear(valor));
+  } catch (error) {
+    if (error instanceof EmailInvalidoError) {
+      return left(error);
+    }
+    throw error;
+  }
+};
 
 /** Respuesta del caso de uso.. */
 export interface CodigoActivacionGenerado {
@@ -35,26 +51,32 @@ export class GenerarCodigoActivacionUseCase {
     private readonly reloj: Reloj,
   ) {}
 
-  async ejecutar(command: GenerarCodigoActivacionCommand): Promise<CodigoActivacionGenerado> {
+  async ejecutar(
+    command: GenerarCodigoActivacionCommand,
+  ): Promise<Either<ErrorGenerarCodigo, CodigoActivacionGenerado>> {
     const gestor = await this.gestores.buscarPorId(command.gestorId);
     if (!gestor) {
-      throw new GestorNoEncontradoError(command.gestorId);
+      return left(new GestorNoEncontradoError(command.gestorId));
     }
     if (!gestor.estaActivo()) {
-      throw new GestorNoActivoError(gestor.id);
+      return left(new GestorNoActivoError(gestor.id));
     }
 
-    const email = Email.crear(command.email);
+    const email = crearEmail(command.email);
+    if (email.isLeft()) {
+      return left(email.value);
+    }
+
     const { codigo, codigoHash } = await this.generarCodigoUnico();
     const ahora = this.reloj.ahora();
     const validoHasta = new Date(ahora.getTime() + DIAS_VALIDEZ_CODIGO * MS_POR_DIA);
     const codigoActivacion = CodigoActivacion.emitir(
-      { id: randomUUID(), gestorId: gestor.id, email, codigoHash, validoHasta },
+      { id: randomUUID(), gestorId: gestor.id, email: email.value, codigoHash, validoHasta },
       ahora,
     );
 
     await this.codigos.guardar(codigoActivacion);
-    return { id: codigoActivacion.id, codigo, validoHasta };
+    return right({ id: codigoActivacion.id, codigo, validoHasta });
   }
 
   /** Se repite en el caso de que el hash ya exista. */

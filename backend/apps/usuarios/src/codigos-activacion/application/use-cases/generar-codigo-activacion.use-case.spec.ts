@@ -18,6 +18,7 @@ import {
   DIAS_VALIDEZ_CODIGO,
   GenerarCodigoActivacionUseCase,
   MAX_INTENTOS_CODIGO_UNICO,
+  CodigoActivacionGenerado,
 } from './generar-codigo-activacion.use-case';
 import { EmailInvalidoError } from '../../../shared/domain/errors/email-invalido.error';
 
@@ -90,9 +91,17 @@ describe('GenerarCodigoActivacionUseCase', () => {
   /** El código que recibió el repositorio en la primera llamada a guardar. */
   const codigoGuardado = (): CodigoActivacion => (guardar.mock.calls[0] as [CodigoActivacion])[0];
 
+  const generarValido = async (): Promise<CodigoActivacionGenerado> => {
+    const resultado = await casoDeUso.ejecutar({ gestorId: GESTOR_ID, email: EMAIL });
+    if (resultado.isLeft()) {
+      throw resultado.value;
+    }
+    return resultado.value;
+  };
+
   describe('generación válida', () => {
     it('devuelve el código sin hash, su id y su fecha de caducidad', async () => {
-      const resultado = await casoDeUso.ejecutar({ gestorId: GESTOR_ID, email: EMAIL });
+      const resultado = await generarValido();
 
       expect(resultado.codigo).toBe(CODIGO);
       expect(resultado.id).toMatch(/^[0-9a-f-]{36}$/);
@@ -102,7 +111,7 @@ describe('GenerarCodigoActivacionUseCase', () => {
     });
 
     it('guarda el código emitido, asociado al gestor que lo pide', async () => {
-      const resultado = await casoDeUso.ejecutar({ gestorId: GESTOR_ID, email: EMAIL });
+      const resultado = await generarValido();
 
       expect(buscarPorId).toHaveBeenCalledWith(GESTOR_ID);
       expect(guardar).toHaveBeenCalledTimes(1);
@@ -116,7 +125,7 @@ describe('GenerarCodigoActivacionUseCase', () => {
     });
 
     it('guarda solo el hash del código a partir del cálculo con el código', async () => {
-      await casoDeUso.ejecutar({ gestorId: GESTOR_ID, email: EMAIL });
+      await generarValido();
 
       expect(calcular).toHaveBeenCalledWith(CODIGO);
       expect(codigoGuardado().codigoHash).toBe(`hash(${CODIGO})`);
@@ -125,7 +134,7 @@ describe('GenerarCodigoActivacionUseCase', () => {
     it('genera otro código si el primero ya existe, para que sea único', async () => {
       buscarPorHash.mockResolvedValueOnce(codigoExistente());
 
-      const resultado = await casoDeUso.ejecutar({ gestorId: GESTOR_ID, email: EMAIL });
+      const resultado = await generarValido();
 
       expect(resultado.codigo).toBe(OTRO_CODIGO);
       expect(buscarPorHash).toHaveBeenNthCalledWith(1, `hash(${CODIGO})`);
@@ -146,15 +155,16 @@ describe('GenerarCodigoActivacionUseCase', () => {
     });
   });
 
-  describe('gestor no válido', () => {
+  describe('solicitud no válida', () => {
     it.each([EstadoGestor.PENDIENTE, EstadoGestor.SUSPENDIDO, EstadoGestor.BAJA])(
       'rechaza a un gestor %s sin generar ningún código',
       async (estado) => {
         buscarPorId.mockResolvedValue(gestorCon(estado));
 
-        await expect(casoDeUso.ejecutar({ gestorId: GESTOR_ID, email: EMAIL })).rejects.toThrow(
-          GestorNoActivoError,
-        );
+        const resultado = await casoDeUso.ejecutar({ gestorId: GESTOR_ID, email: EMAIL });
+
+        expect(resultado.isLeft()).toBe(true);
+        expect(resultado.value).toBeInstanceOf(GestorNoActivoError);
         expect(generar).not.toHaveBeenCalled();
         expect(guardar).not.toHaveBeenCalled();
       },
@@ -163,17 +173,19 @@ describe('GenerarCodigoActivacionUseCase', () => {
     it('rechaza a un gestor que no existe sin generar ningún código', async () => {
       buscarPorId.mockResolvedValue(null);
 
-      await expect(casoDeUso.ejecutar({ gestorId: 'no-existe', email: EMAIL })).rejects.toThrow(
-        GestorNoEncontradoError,
-      );
+      const resultado = await casoDeUso.ejecutar({ gestorId: 'no-existe', email: EMAIL });
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(GestorNoEncontradoError);
       expect(generar).not.toHaveBeenCalled();
       expect(guardar).not.toHaveBeenCalled();
     });
 
     it('rechaza un email no válido sin generar ningún código', async () => {
-      await expect(casoDeUso.ejecutar({ gestorId: GESTOR_ID, email: 'ana@' })).rejects.toThrow(
-        EmailInvalidoError,
-      );
+      const resultado = await casoDeUso.ejecutar({ gestorId: GESTOR_ID, email: 'ana@' });
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBeInstanceOf(EmailInvalidoError);
       expect(generar).not.toHaveBeenCalled();
       expect(guardar).not.toHaveBeenCalled();
     });
