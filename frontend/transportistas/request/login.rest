@@ -1,0 +1,29 @@
+@baseUrl = http://localhost:3014
+@email = adri@ciclohub.com
+@password = secreta123
+@cookie = transportistas.sid=SUSTITUIR
+
+### CP-01: Acceso sin sesión
+GET {{baseUrl}}/panel
+
+### CP-02: Contraseña incorrecta
+POST {{baseUrl}}/auth/login
+Content-Type: application/x-www-form-urlencoded
+
+email={{email}}&password=incorrecta
+
+### CP-03: Correo no registrado
+POST {{baseUrl}}/auth/login
+Content-Type: application/x-www-form-urlencoded
+
+email=desconocido@ejemplo.com&password={{password}}
+
+### CP-04: Inicio de sesión correcto
+POST {{baseUrl}}/auth/login
+Content-Type: application/x-www-form-urlencoded
+
+email={{email}}&password={{password}}
+
+### CP-05: Acceso con sesión válida
+GET {{baseUrl}}/panel
+Cookie: {{cookie}}
