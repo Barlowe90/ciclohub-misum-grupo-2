@@ -189,7 +189,8 @@ describe('SCRUM-28: crear y activar un gestor (aceptación a través del API Gat
       const generarCodigo = () =>
         request(usuarios.getHttpServer())
           .post('/codigos-activacion')
-          .set('Authorization', `Bearer ${token}`);
+          .set('Authorization', `Bearer ${token}`)
+          .send({ email: 'ana@ejemplo.com' });
 
       await generarCodigo().expect(409);
       expect(await codigos.countBy({ gestorId })).toBe(0);

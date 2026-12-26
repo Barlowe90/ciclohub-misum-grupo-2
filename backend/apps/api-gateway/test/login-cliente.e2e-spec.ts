@@ -46,6 +46,7 @@ describe('SCRUM-23: login de clientes a través del API Gateway', () => {
     await codigos.save({
       id: randomUUID(),
       gestorId,
+      email,
       codigoHash: createHash('sha256').update(codigo).digest('hex'),
       validoDesde: new Date(Date.now() - 60000),
       validoHasta: new Date(Date.now() + 60000),
