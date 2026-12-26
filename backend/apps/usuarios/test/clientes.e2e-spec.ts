@@ -3,7 +3,7 @@ import { Test } from '@nestjs/testing';
 import { createHash, randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 import { ClienteEntity } from '../src/clientes/infrastructure/out/persistence/cliente.entity';
 import { CodigoActivacionEntity } from '../src/codigos-activacion/infrastructure/out/persistence/codigo-activacion.entity';
 import { EstadoCodigo } from '../src/codigos-activacion/domain/enums/estado-codigo';
@@ -19,6 +19,7 @@ describe('POST /clientes/registro (e2e)', () => {
   let codigos: Repository<CodigoActivacionEntity>;
   let gestores: Repository<GestorEntity>;
   let gestorId: string;
+  const otroGestorId = randomUUID();
 
   const datosCliente = {
     nombre: 'Ana',
@@ -30,7 +31,7 @@ describe('POST /clientes/registro (e2e)', () => {
     idioma: 'ES',
   };
 
-  const crearCodigo = async (caducado = false) => {
+  const crearCodigo = async (caducado = false, gestor = gestorId) => {
     const id = randomUUID();
     const codigo = randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
 
@@ -38,7 +39,7 @@ describe('POST /clientes/registro (e2e)', () => {
 
     await codigos.save({
       id,
-      gestorId,
+      gestorId: gestor,
       codigoHash: createHash('sha256').update(codigo).digest('hex'),
       validoDesde: new Date(ahora - 86400000),
       validoHasta: new Date(ahora + (caducado ? -60000 : 86400000)),
@@ -88,8 +89,8 @@ describe('POST /clientes/registro (e2e)', () => {
       return;
     }
 
-    await clientes.delete({ gestorId });
-    await codigos.delete({ gestorId });
+    await clientes.delete({ gestorId: In([gestorId, otroGestorId]) });
+    await codigos.delete({ gestorId: In([gestorId, otroGestorId]) });
     await gestores.delete({ id: gestorId });
   });
 
@@ -168,9 +169,9 @@ describe('POST /clientes/registro (e2e)', () => {
     expect(await clientes.countBy({ gestorId })).toBe(0);
   });
 
-  it('409: rechaza un email duplicado sin consumir el segundo código', async () => {
+  it('409: rechaza un email ya registrado con otro gestor sin consumir el segundo código', async () => {
     const primero = await crearCodigo();
-    const segundo = await crearCodigo();
+    const segundo = await crearCodigo(false, otroGestorId);
 
     await request(app.getHttpServer())
       .post('/clientes/registro')
@@ -188,7 +189,7 @@ describe('POST /clientes/registro (e2e)', () => {
       })
       .expect(409);
 
-    expect(await clientes.countBy({ gestorId })).toBe(1);
+    expect(await clientes.countBy({ email: datosCliente.email })).toBe(1);
 
     const codigoGuardado = await codigos.findOneByOrFail({
       id: segundo.id,

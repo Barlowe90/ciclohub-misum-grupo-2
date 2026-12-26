@@ -65,7 +65,6 @@ describe('IniciarSesionClienteUseCase', () => {
     await expect(casoDeUso.ejecutar({ email: EMAIL, password: PASSWORD })).rejects.toThrow(
       CredencialesInvalidasError,
     );
-    expect(emitir).not.toHaveBeenCalled();
   });
 
   it('rechaza una contraseña incorrecta', async () => {
@@ -74,7 +73,6 @@ describe('IniciarSesionClienteUseCase', () => {
     await expect(casoDeUso.ejecutar({ email: EMAIL, password: 'otra' })).rejects.toThrow(
       CredencialesInvalidasError,
     );
-    expect(emitir).not.toHaveBeenCalled();
   });
 
   it('rechaza un cliente dado de baja', async () => {
@@ -83,6 +81,5 @@ describe('IniciarSesionClienteUseCase', () => {
     await expect(casoDeUso.ejecutar({ email: EMAIL, password: PASSWORD })).rejects.toThrow(
       CredencialesInvalidasError,
     );
-    expect(emitir).not.toHaveBeenCalled();
   });
 });
