@@ -26,6 +26,16 @@ html {
   .navbar {
     min-height: $header-height;
   }
+
+  .nav-link {
+    color: theme(--pc, 0.85);
+
+    &:hover,
+    &.active {
+      color: theme(--pc);
+      background: theme(--pc, 0.15);
+    }
+  }
 }
 
 .mobile-menu {

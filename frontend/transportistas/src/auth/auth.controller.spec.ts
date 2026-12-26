@@ -27,19 +27,21 @@ describe('AuthController', () => {
     controller = new AuthController({ register } as unknown as AuthService);
   });
 
-  it('muestra el formulario sin el aviso de cuenta creada', () => {
-    expect(controller.showRegister()).toEqual({ title: 'Registro', registered: false });
+  it('muestra el formulario de registro', () => {
+    expect(controller.showRegister()).toEqual({
+      title: 'Registro',
+    });
   });
 
   it('muestra el aviso de cuenta creada tras el registro', () => {
-    expect(controller.showRegister('1')).toEqual({ title: 'Registro', registered: true });
+    expect(controller.showLogin('1')).toEqual({ title: 'Iniciar sesión', registered: true });
   });
 
   it('redirige a la confirmación cuando el registro es correcto', async () => {
     await controller.register(FORMULARIO, res);
 
     expect(register).toHaveBeenCalledWith(FORMULARIO);
-    expect(redirect).toHaveBeenCalledWith('/auth/registro?registrado=1');
+    expect(redirect).toHaveBeenCalledWith('/auth/login?registrado=1');
   });
 
   it('vuelve al formulario con el error y sin devolver la contraseña', async () => {

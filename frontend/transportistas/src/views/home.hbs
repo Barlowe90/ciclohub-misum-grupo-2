@@ -8,7 +8,12 @@
         y déjalas en las que se han quedado vacías. Todo tu historial y tu informe en PDF en un solo sitio.
       </p>
       <div class="flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
-        <a class="btn btn-primary" href="/auth/registro">Crear cuenta de transportista</a>
+        {{#if isAuthenticated}}
+          <a class="btn btn-primary" href="/panel">Ir a mis estaciones</a>
+        {{else}}
+          <a class="btn btn-primary" href="/auth/registro">Crear cuenta de transportista</a>
+          <a class="btn btn-outline" href="/auth/login">Ya tengo cuenta</a>
+        {{/if}}
       </div>
     </article>
 
