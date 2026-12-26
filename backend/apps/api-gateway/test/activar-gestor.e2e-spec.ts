@@ -190,9 +190,8 @@ describe('SCRUM-28: crear y activar un gestor (aceptación a través del API Gat
     async (plan) => {
       const token = await tokenGestor();
 
-      // SCRUM-13 está disponible en Usuarios, todavía sin ruta en el gateway.
       const generarCodigo = () =>
-        request(usuarios.getHttpServer())
+        request(gateway.getHttpServer())
           .post('/codigos-activacion')
           .set('Authorization', `Bearer ${token}`)
           .send({ email: 'ana@ejemplo.com' });
