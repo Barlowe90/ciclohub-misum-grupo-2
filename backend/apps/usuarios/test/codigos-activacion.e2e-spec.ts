@@ -31,12 +31,15 @@ describe('POST /codigos-activacion (e2e)', () => {
   /** Sustituye a Resend para que los tests no envíen correos. */
   const enviar = jest.fn();
 
-  const crearGestor = async (estado: EstadoGestor = EstadoGestor.ACTIVO): Promise<Gestor> => {
+  const crearGestor = async (
+    estado: EstadoGestor = EstadoGestor.ACTIVO,
+    cif = 'P3003000A',
+  ): Promise<Gestor> => {
     const ahora = new Date();
     const gestor = Gestor.reconstruir({
       id: randomUUID(),
       nombre: 'Ayuntamiento de Murcia',
-      cif: 'P3003000A',
+      cif,
       tipo: TipoGestor.AYUNTAMIENTO,
       estado,
       suscripcion:
@@ -69,6 +72,11 @@ describe('POST /codigos-activacion (e2e)', () => {
 
   const generar = (token?: string, email = 'ana@ejemplo.com') => {
     const peticion = request(app.getHttpServer()).post('/codigos-activacion').send({ email });
+    return token ? peticion.set('Authorization', `Bearer ${token}`) : peticion;
+  };
+
+  const listar = (token?: string) => {
+    const peticion = request(app.getHttpServer()).get('/codigos-activacion');
     return token ? peticion.set('Authorization', `Bearer ${token}`) : peticion;
   };
 
@@ -176,6 +184,46 @@ describe('POST /codigos-activacion (e2e)', () => {
       expect(await estadoDe(anterior)).toBe('EMITIDO');
       expect(await codigos.countBy({ estado: 'EMITIDO' })).toBe(1);
       expect(await codigos.countBy({ estado: 'REVOCADO' })).toBe(1);
+    });
+  });
+
+  describe('consulta de códigos pendientes', () => {
+    it('200: devuelve solo los códigos válidos y sin usar del gestor, sin el código', async () => {
+      const gestor = await crearGestor();
+      const token = await tokenDeGestor(gestor.id);
+      const pendiente = (await generar(token).expect(201)).body as Record<string, string>;
+      const usado = (await generar(token, 'luis@ejemplo.com').expect(201)).body as { id: string };
+      const caducado = (await generar(token, 'eva@ejemplo.com').expect(201)).body as { id: string };
+      await codigos.update(usado.id, { estado: 'USADO', usadoPor: randomUUID() });
+      await codigos.update(caducado.id, {
+        validoDesde: new Date(Date.now() - 120000),
+        validoHasta: new Date(Date.now() - 60000),
+      });
+      const ajeno = await crearGestor(EstadoGestor.ACTIVO, 'P3003000B');
+      await generar(await tokenDeGestor(ajeno.id)).expect(201);
+
+      const respuesta = await listar(token).expect(200);
+
+      // Solo sale el primero, los otros no (ni el caducado ni el del gestor ajeno)
+      expect(respuesta.body).toEqual([
+        { id: pendiente.id, email: 'ana@ejemplo.com', validoHasta: pendiente.validoHasta },
+      ]);
+    });
+
+    it('200: devuelve una lista vacía si no hay códigos pendientes', async () => {
+      await listar(await tokenDeGestor((await crearGestor()).id))
+        .expect(200)
+        .expect([]);
+    });
+
+    it('409: no lista los códigos de un gestor inactivo', async () => {
+      const gestor = await crearGestor(EstadoGestor.SUSPENDIDO);
+      await listar(await tokenDeGestor(gestor.id)).expect(409);
+    });
+
+    it('401 y 403: exige el token de un gestor', async () => {
+      await listar().expect(401);
+      await listar(await jwt.signAsync({ sub: randomUUID(), rol: 'ADMIN' })).expect(403);
     });
   });
 
