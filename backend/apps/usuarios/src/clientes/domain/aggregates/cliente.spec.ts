@@ -34,6 +34,7 @@ describe('Cliente', () => {
       nombre: 'Ana',
       apellidos: 'García López',
       email: 'ana@example.com',
+      passwordHash: 'hash-password',
       telefono: '+34600111222',
       fechaNacimiento: new Date('2000-05-01'),
     };
@@ -47,6 +48,7 @@ describe('Cliente', () => {
       expect(cliente.nombre).toBe(datos.nombre);
       expect(cliente.apellidos).toBe(datos.apellidos);
       expect(cliente.email.valor).toBe(datos.email);
+      expect(cliente.passwordHash).toBe(datos.passwordHash);
       expect(cliente.telefono.valor).toBe(datos.telefono);
       expect(cliente.fechaNacimiento).toEqual(datos.fechaNacimiento);
       expect(cliente.gestorId).toBe('gestor-1');

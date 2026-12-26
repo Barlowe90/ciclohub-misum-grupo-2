@@ -11,6 +11,7 @@ Content-Type: application/json
   "nombre": "Ana",
   "apellidos": "García López",
   "email": "ana@example.com",
+  "password": "contrasena-segura",
   "telefono": "+34600111222",
   "fechaNacimiento": "2000-05-01",
   "idioma": "ES"
@@ -26,6 +27,7 @@ Content-Type: application/json
   "nombre": "Pedro",
   "apellidos": "García López",
   "email": "pedro@example.com",
+  "password": "contrasena-segura",
   "telefono": "+34600111223",
   "fechaNacimiento": "2000-05-01"
 }
@@ -40,6 +42,7 @@ Content-Type: application/json
   "nombre": "Pedro",
   "apellidos": "García López",
   "email": "pedro@example.com",
+  "password": "contrasena-segura",
   "telefono": "+34600111223",
   "fechaNacimiento": "2000-05-01"
 }
@@ -54,6 +57,7 @@ Content-Type: application/json
   "nombre": "Pedro",
   "apellidos": "García López",
   "email": "ana@example.com",
+  "password": "contrasena-segura",
   "telefono": "+34600111223",
   "fechaNacimiento": "2000-05-01"
 }
@@ -68,6 +72,7 @@ Content-Type: application/json
   "nombre": "Pedro",
   "apellidos": "García López",
   "email": "pedro@example.com",
+  "password": "contrasena-segura",
   "telefono": "123",
   "fechaNacimiento": "2000-05-01"
 }

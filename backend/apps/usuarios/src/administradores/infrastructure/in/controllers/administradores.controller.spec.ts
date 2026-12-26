@@ -1,6 +1,6 @@
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { IniciarSesionAdministradorUseCase } from '../../../application/use-cases/iniciar-sesion-administrador.use-case';
-import { CredencialesInvalidasError } from '../../../domain/errors/administrador.errors';
+import { CredencialesInvalidasError } from '../../../../shared/domain/errors/credenciales-invalidas.error';
 import { AdministradoresController } from './administradores.controller';
 
 describe('AdministradoresController', () => {

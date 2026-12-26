@@ -1,6 +1,11 @@
 import { BadGatewayException, Injectable } from '@nestjs/common';
 
-type RutaUsuarios = '/administradores/login' | '/gestores' | '/gestores/activar';
+type RutaUsuarios =
+  | '/administradores/login'
+  | '/clientes/registro'
+  | '/clientes/login'
+  | '/gestores'
+  | '/gestores/activar';
 
 export interface RespuestaUsuarios {
   status: number;

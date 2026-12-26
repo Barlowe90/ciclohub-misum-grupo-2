@@ -6,6 +6,7 @@ export interface RegistrarClienteCommand {
   nombre: string;
   apellidos: string;
   email: string;
+  password: string;
   telefono: string;
   fechaNacimiento: Date;
   idioma?: Idioma;

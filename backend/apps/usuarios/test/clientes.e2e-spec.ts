@@ -3,7 +3,7 @@ import { Test } from '@nestjs/testing';
 import { createHash, randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 import { ClienteEntity } from '../src/clientes/infrastructure/out/persistence/cliente.entity';
 import { CodigoActivacionEntity } from '../src/codigos-activacion/infrastructure/out/persistence/codigo-activacion.entity';
 import { EstadoCodigo } from '../src/codigos-activacion/domain/enums/estado-codigo';
@@ -19,17 +19,19 @@ describe('POST /clientes/registro (e2e)', () => {
   let codigos: Repository<CodigoActivacionEntity>;
   let gestores: Repository<GestorEntity>;
   let gestorId: string;
+  const otroGestorId = randomUUID();
 
   const datosCliente = {
     nombre: 'Ana',
     apellidos: 'García López',
     email: 'ana@example.com',
+    password: 'contrasena-segura',
     telefono: '+34600111222',
     fechaNacimiento: '2000-05-01',
     idioma: 'ES',
   };
 
-  const crearCodigo = async (caducado = false) => {
+  const crearCodigo = async (caducado = false, gestor = gestorId) => {
     const id = randomUUID();
     const codigo = randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
 
@@ -37,7 +39,7 @@ describe('POST /clientes/registro (e2e)', () => {
 
     await codigos.save({
       id,
-      gestorId,
+      gestorId: gestor,
       codigoHash: createHash('sha256').update(codigo).digest('hex'),
       validoDesde: new Date(ahora - 86400000),
       validoHasta: new Date(ahora + (caducado ? -60000 : 86400000)),
@@ -87,8 +89,8 @@ describe('POST /clientes/registro (e2e)', () => {
       return;
     }
 
-    await clientes.delete({ gestorId });
-    await codigos.delete({ gestorId });
+    await clientes.delete({ gestorId: In([gestorId, otroGestorId]) });
+    await codigos.delete({ gestorId: In([gestorId, otroGestorId]) });
     await gestores.delete({ id: gestorId });
   });
 
@@ -119,6 +121,7 @@ describe('POST /clientes/registro (e2e)', () => {
     expect(cliente.gestorId).toBe(gestorId);
     expect(cliente.nombre).toBe(datosCliente.nombre);
     expect(cliente.email).toBe(datosCliente.email);
+    expect(cliente.passwordHash).not.toContain(datosCliente.password);
 
     const codigoGuardado = await codigos.findOneByOrFail({ id });
 
@@ -166,9 +169,9 @@ describe('POST /clientes/registro (e2e)', () => {
     expect(await clientes.countBy({ gestorId })).toBe(0);
   });
 
-  it('409: rechaza un email duplicado sin consumir el segundo código', async () => {
+  it('409: rechaza un email ya registrado con otro gestor sin consumir el segundo código', async () => {
     const primero = await crearCodigo();
-    const segundo = await crearCodigo();
+    const segundo = await crearCodigo(false, otroGestorId);
 
     await request(app.getHttpServer())
       .post('/clientes/registro')
@@ -186,7 +189,7 @@ describe('POST /clientes/registro (e2e)', () => {
       })
       .expect(409);
 
-    expect(await clientes.countBy({ gestorId })).toBe(1);
+    expect(await clientes.countBy({ email: datosCliente.email })).toBe(1);
 
     const codigoGuardado = await codigos.findOneByOrFail({
       id: segundo.id,
@@ -214,6 +217,30 @@ describe('POST /clientes/registro (e2e)', () => {
 
     expect(codigoGuardado.estado).toBe(EstadoCodigo.EMITIDO);
     expect(codigoGuardado.usadoPor).toBeNull();
+  });
+
+  it.each([8, 100])('201: acepta una contraseña de %i caracteres', async (longitud) => {
+    const { codigo } = await crearCodigo();
+
+    await request(app.getHttpServer())
+      .post('/clientes/registro')
+      .send({ ...datosCliente, password: 'a'.repeat(longitud), codigo })
+      .expect(201);
+  });
+
+  it.each([
+    ['ausente', undefined],
+    ['de 7 caracteres', 'a'.repeat(7)],
+    ['de 101 caracteres', 'a'.repeat(101)],
+  ])('400: rechaza una contraseña %s', async (_caso, password) => {
+    const { codigo } = await crearCodigo();
+
+    await request(app.getHttpServer())
+      .post('/clientes/registro')
+      .send({ ...datosCliente, password, codigo })
+      .expect(400);
+
+    expect(await clientes.countBy({ gestorId })).toBe(0);
   });
 
   it('400: rechaza un email con formato inválido', async () => {

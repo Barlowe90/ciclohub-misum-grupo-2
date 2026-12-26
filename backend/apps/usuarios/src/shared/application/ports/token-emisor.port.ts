@@ -1,9 +1,8 @@
-export const ROL_ADMINISTRADOR = 'ADMIN';
-
 /** Datos que viajan en el token de acceso. El administrador no lleva gestorId. */
 export interface TokenPayload {
   sub: string;
-  rol: typeof ROL_ADMINISTRADOR;
+  rol: 'ADMIN' | 'CLIENTE';
+  gestorId?: string;
 }
 
 export abstract class TokenEmisor {

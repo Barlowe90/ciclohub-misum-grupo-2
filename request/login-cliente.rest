@@ -1,0 +1,38 @@
+# El cliente debe estar registrado antes
+@baseUrl = http://localhost:8080/api
+@email = ana@example.com
+@password = contrasena-segura
+
+### SCRUM-23 - Login correcto (200)
+# @name loginCliente
+POST {{baseUrl}}/clientes/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### SCRUM-23 - Contraseña incorrecta (401)
+POST {{baseUrl}}/clientes/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "otra-contrasena"
+}
+
+### SCRUM-23 - Falta la contraseña (400)
+POST {{baseUrl}}/clientes/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}"
+}
+
+### SCRUM-23 - Un cliente no puede crear gestores (403)
+POST {{baseUrl}}/gestores
+Content-Type: application/json
+Authorization: Bearer {{loginCliente.response.body.$.accessToken}}
+
+{}

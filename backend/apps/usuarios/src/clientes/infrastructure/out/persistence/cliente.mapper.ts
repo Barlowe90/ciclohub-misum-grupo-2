@@ -11,6 +11,7 @@ export const ClienteMapper = {
       id: fila.id,
       gestorId: fila.gestorId,
       email: Email.crear(fila.email),
+      passwordHash: fila.passwordHash,
       nombre: fila.nombre,
       apellidos: fila.apellidos,
       telefono: Telefono.crear(fila.telefono),
@@ -27,6 +28,7 @@ export const ClienteMapper = {
     fila.id = cliente.id;
     fila.gestorId = cliente.gestorId;
     fila.email = cliente.email.valor;
+    fila.passwordHash = cliente.passwordHash;
     fila.nombre = cliente.nombre;
     fila.apellidos = cliente.apellidos;
     fila.telefono = cliente.telefono.valor;

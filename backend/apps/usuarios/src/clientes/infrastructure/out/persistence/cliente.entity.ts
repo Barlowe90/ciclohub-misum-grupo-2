@@ -1,16 +1,15 @@
-import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
+import { Column, Entity, PrimaryColumn, Unique } from 'typeorm';
 import { LONGITUD_MAXIMA_EMAIL } from '../../../../shared/domain/value-objects/email';
 import {
   LONGITUD_MAXIMA_APELLIDOS,
   LONGITUD_MAXIMA_NOMBRE,
 } from '../../../domain/aggregates/cliente';
 
-/** Nombre del índice único para reconocer el error de email duplicado. */
-export const UQ_CLIENTES_GESTOR_EMAIL = 'uq_clientes_gestor_email';
+/** Nombre de la restricción única para reconocer el error de email duplicado. */
+export const UQ_CLIENTES_EMAIL = 'UQ_clientes_email';
 
-/** El email es único dentro de cada gestor. */
 @Entity('clientes')
-@Index(UQ_CLIENTES_GESTOR_EMAIL, ['gestorId', 'email'], { unique: true })
+@Unique(UQ_CLIENTES_EMAIL, ['email'])
 export class ClienteEntity {
   @PrimaryColumn('uuid')
   id!: string;
@@ -20,6 +19,9 @@ export class ClienteEntity {
 
   @Column({ type: 'varchar', length: LONGITUD_MAXIMA_EMAIL })
   email!: string;
+
+  @Column({ name: 'password_hash', type: 'varchar', length: 200 })
+  passwordHash!: string;
 
   @Column({ type: 'varchar', length: LONGITUD_MAXIMA_NOMBRE })
   nombre!: string;

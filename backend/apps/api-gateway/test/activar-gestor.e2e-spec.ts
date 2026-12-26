@@ -8,7 +8,7 @@ import { DataSource, Repository } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { UsuariosModule } from '../../usuarios/src/usuarios.module';
 import { AdministradorEntity } from '../../usuarios/src/administradores/infrastructure/out/persistence/administrador.entity';
-import { generarHashScrypt } from '../../usuarios/src/administradores/infrastructure/out/security/scrypt-password-hasher';
+import { ScryptPasswordHasher } from '../../usuarios/src/shared/infrastructure/security/scrypt-password-hasher';
 import { CodigoActivacionEntity } from '../../usuarios/src/codigos-activacion/infrastructure/out/persistence/codigo-activacion.entity';
 import { EstadoGestor } from '../../usuarios/src/gestores/domain/enums/estado-gestor';
 import { EstadoSuscripcion } from '../../usuarios/src/gestores/domain/enums/estado-suscripcion';
@@ -51,7 +51,7 @@ describe('SCRUM-28: crear y activar un gestor (aceptación a través del API Gat
       id: adminId,
       email,
       nombre: 'Administrador de aceptación',
-      passwordHash: await generarHashScrypt(password),
+      passwordHash: await new ScryptPasswordHasher().hashear(password),
       fechaAlta: new Date(),
     });
 

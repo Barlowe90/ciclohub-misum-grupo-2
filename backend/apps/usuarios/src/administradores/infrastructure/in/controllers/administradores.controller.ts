@@ -11,7 +11,7 @@ import {
   IniciarSesionAdministradorUseCase,
   SesionAdministrador,
 } from '../../../application/use-cases/iniciar-sesion-administrador.use-case';
-import { CredencialesInvalidasError } from '../../../domain/errors/administrador.errors';
+import { CredencialesInvalidasError } from '../../../../shared/domain/errors/credenciales-invalidas.error';
 
 interface IniciarSesionRequest {
   email?: unknown;

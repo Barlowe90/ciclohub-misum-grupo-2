@@ -2,8 +2,8 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
+import { PasswordHasher } from '../../../../shared/application/ports/password-hasher.port';
 import { Email } from '../../../../shared/domain/value-objects/email';
-import { generarHashScrypt } from '../security/scrypt-password-hasher';
 import { AdministradorEntity } from './administrador.entity';
 
 @Injectable()
@@ -13,6 +13,7 @@ export class AdministradorSeeder implements OnApplicationBootstrap {
   constructor(
     @InjectRepository(AdministradorEntity)
     private readonly repositorio: Repository<AdministradorEntity>,
+    private readonly passwordHasher: PasswordHasher,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -39,7 +40,7 @@ export class AdministradorSeeder implements OnApplicationBootstrap {
       return;
     }
 
-    const passwordHash = await generarHashScrypt(password);
+    const passwordHash = await this.passwordHasher.hashear(password);
 
     await this.repositorio
       .createQueryBuilder()

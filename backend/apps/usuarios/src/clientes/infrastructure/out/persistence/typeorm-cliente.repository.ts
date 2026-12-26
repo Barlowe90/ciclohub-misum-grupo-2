@@ -2,8 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Email } from '../../../../shared/domain/value-objects/email';
+import { Cliente } from '../../../domain/aggregates/cliente';
 import { ClienteRepository } from '../../../domain/repositories/cliente.repository';
 import { ClienteEntity } from './cliente.entity';
+import { ClienteMapper } from './cliente.mapper';
 
 @Injectable()
 export class TypeOrmClienteRepository extends ClienteRepository {
@@ -14,7 +16,12 @@ export class TypeOrmClienteRepository extends ClienteRepository {
     super();
   }
 
-  existeEmailEnGestor(gestorId: string, email: Email): Promise<boolean> {
-    return this.repositorio.existsBy({ gestorId, email: email.valor });
+  existeEmail(email: Email): Promise<boolean> {
+    return this.repositorio.existsBy({ email: email.valor });
+  }
+
+  async buscarPorEmail(email: Email): Promise<Cliente | null> {
+    const fila = await this.repositorio.findOneBy({ email: email.valor });
+    return fila ? ClienteMapper.aDominio(fila) : null;
   }
 }

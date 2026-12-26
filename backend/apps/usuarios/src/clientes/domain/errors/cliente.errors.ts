@@ -20,7 +20,7 @@ export class TextoDemasiadoLargoError extends DomainError {
 
 export class EmailYaRegistradoError extends DomainError {
   constructor(email: string) {
-    super(`El email ${email} ya está registrado en este gestor`);
+    super(`El email ${email} ya está registrado`);
   }
 }
 
