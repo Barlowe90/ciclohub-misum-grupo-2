@@ -21,6 +21,7 @@ services:
     environment:
       PORT: 3000
       USUARIOS_BASE_URL: http://usuarios:3001
+      FLOTA_BASE_URL: http://flota:3002
     command: ["node", "dist/apps/api-gateway/main.js"]
 
   usuarios:

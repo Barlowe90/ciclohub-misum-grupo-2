@@ -1,0 +1,181 @@
+openapi: 3.0.3
+
+info:
+  title: CicloHub - API de estaciones
+  version: 1.0.0
+  description: API para gestionar las estaciones de préstamo.
+
+servers:
+  - url: http://localhost:8080/api
+    description: Entorno local
+
+tags:
+  - name: Estaciones
+    description: Operaciones de gestión de estaciones
+
+paths:
+  /estaciones:
+    post:
+      tags:
+        - Estaciones
+      summary: Dar de alta una estación
+      operationId: registrarEstacion
+      description: |
+        Registra una estación operativa, con tantos puntos de anclaje como
+        indique la capacidad, y la vincula al gestor del token.
+
+        El plan Básico admite hasta 10 estaciones de exactamente 10 puntos de
+        anclaje. Las estaciones dadas de baja no cuentan. El plan Premium no
+        tiene esos límites.
+
+        Requiere autenticación mediante JWT y rol GESTOR.
+
+        Historia de usuario: SCRUM-14.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrarEstacionRequest'
+            example:
+              direccion: Gran Vía 1, Murcia
+              lat: 37.9834
+              lon: -1.1299
+              capacidad: 10
+
+      responses:
+        '201':
+          description: Estación registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstacionCreada'
+
+        '400':
+          description: Datos inválidos o capacidad no permitida por el plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '401':
+          description: Token ausente, inválido o caducado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '403':
+          description: El usuario no es un gestor o su token no está asociado a ninguno
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '404':
+          description: El gestor no está registrado en flota
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '409':
+          description: Límite de estaciones del plan alcanzado o gestor no activo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '502':
+          description: El microservicio de flota no responde
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    RegistrarEstacionRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - direccion
+        - lat
+        - lon
+        - capacidad
+      properties:
+        direccion:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: '\S'
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lon:
+          type: number
+          minimum: -180
+          maximum: 180
+        capacidad:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          description: Número de puntos de anclaje. En el plan Básico debe ser 10.
+
+    EstacionCreada:
+      type: object
+      required:
+        - id
+        - gestorId
+        - direccion
+        - lat
+        - lon
+        - capacidad
+        - estado
+      properties:
+        id:
+          type: string
+          format: uuid
+        gestorId:
+          type: string
+          format: uuid
+        direccion:
+          type: string
+        lat:
+          type: number
+        lon:
+          type: number
+        capacidad:
+          type: integer
+        estado:
+          type: string
+          enum:
+            - OPERATIVA
+
+    ErrorResponse:
+      type: object
+      required:
+        - statusCode
+        - message
+      properties:
+        statusCode:
+          type: integer
+
+        message:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+
+        error:
+          type: string

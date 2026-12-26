@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { FlotaModule } from './flota/flota.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
 
 @Module({
-  imports: [UsuariosModule],
+  imports: [UsuariosModule, FlotaModule],
   controllers: [AppController],
   providers: [AppService],
 })
