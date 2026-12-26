@@ -1,0 +1,205 @@
+openapi: 3.0.3
+
+info:
+  title: CicloHub - API de códigos de activación
+  version: 1.0.0
+  description: API para que un gestor invite a usuarios a registrarse en CicloHub.
+
+servers:
+  - url: http://localhost:8080/api
+    description: Entorno local
+
+tags:
+  - name: Códigos de activación
+    description: Generación, envío y consulta de códigos
+
+security:
+  - bearerAuth: []
+
+paths:
+  /codigos-activacion:
+    post:
+      tags:
+        - Códigos de activación
+      summary: Generar un código y enviarlo al usuario
+      operationId: generarCodigoActivacion
+      description: |
+        Genera un código de un solo uso, válido durante 7 días, y lo envía por
+        correo al usuario autorizado por el gestor.
+
+        Repetir la petición con el mismo email envía un código nuevo y anula el
+        anterior. Si el correo no se puede enviar, el código nuevo queda anulado
+        y el anterior sigue siendo válido.
+
+        Requiere autenticación mediante JWT y rol GESTOR. El gestor se obtiene del token.
+
+        Historias de usuario: SCRUM-13 y SCRUM-18.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerarCodigoRequest'
+            example:
+              email: ana@example.com
+      responses:
+        '201':
+          description: Código generado y enviado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodigoGenerado'
+              example:
+                id: 550e8400-e29b-41d4-a716-446655440000
+                codigo: 7K2M-QX9D-4HRT
+                validoHasta: '2027-01-02T10:00:00.000Z'
+        '400':
+          description: Email ausente o con formato incorrecto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
+        '404':
+          $ref: '#/components/responses/GestorNoEncontrado'
+        '409':
+          $ref: '#/components/responses/GestorNoActivo'
+        '502':
+          description: El servicio de correo ha fallado. No queda ningún código nuevo válido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      tags:
+        - Códigos de activación
+      summary: Consultar los códigos pendientes
+      operationId: listarCodigosPendientes
+      description: |
+        Devuelve los códigos vigentes y sin usar del gestor autenticado, del más
+        reciente al más antiguo. No incluye el código, porque solo se guarda su hash.
+
+        Requiere autenticación mediante JWT y rol GESTOR.
+
+        Historia de usuario: SCRUM-18.
+      responses:
+        '200':
+          description: Códigos pendientes. Lista vacía si no hay ninguno.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CodigoPendiente'
+              example:
+                - id: 550e8400-e29b-41d4-a716-446655440000
+                  email: ana@example.com
+                  validoHasta: '2027-01-02T10:00:00.000Z'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
+        '404':
+          $ref: '#/components/responses/GestorNoEncontrado'
+        '409':
+          $ref: '#/components/responses/GestorNoActivo'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    NoAutenticado:
+      description: Token ausente, inválido o caducado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    SinPermisos:
+      description: El usuario no es gestor o su token no está asociado a ninguno
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    GestorNoEncontrado:
+      description: El gestor no existe
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    GestorNoActivo:
+      description: El gestor no está activo
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    GenerarCodigoRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 150
+
+    CodigoGenerado:
+      type: object
+      required:
+        - id
+        - codigo
+        - validoHasta
+      properties:
+        id:
+          type: string
+          format: uuid
+        codigo:
+          type: string
+          description: Solo se devuelve en esta respuesta.
+        validoHasta:
+          type: string
+          format: date-time
+
+    CodigoPendiente:
+      type: object
+      required:
+        - id
+        - email
+        - validoHasta
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        validoHasta:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      required:
+        - statusCode
+        - message
+      properties:
+        statusCode:
+          type: integer
+        message:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+        error:
+          type: string
