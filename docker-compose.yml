@@ -61,7 +61,30 @@ services:
     <<: *backend
     environment:
       PORT: 3002
+      DB_HOST: postgres-flota
+      DB_PORT: 5432
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_FLOTA_DB:-ciclohub_flota}
+      DB_SYNCHRONIZE: "true"
     command: ["node", "dist/apps/flota/main.js"]
+    depends_on:
+      postgres-flota:
+        condition: service_healthy
+
+  postgres-flota:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_FLOTA_DB:-ciclohub_flota}
+    volumes:
+      - postgres-flota-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   operaciones:
     <<: *backend
@@ -78,3 +101,4 @@ services:
 
 volumes:
   postgres-data:
+  postgres-flota-data:
