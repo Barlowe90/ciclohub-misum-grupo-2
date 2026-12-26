@@ -13,6 +13,9 @@ import { CodigoActivacionEntity } from './infrastructure/out/persistence/codigo-
 import { TypeOrmCodigoActivacionRepository } from './infrastructure/out/persistence/typeorm-codigo-activacion.repository';
 import { CryptoGeneradorCodigo } from './infrastructure/out/security/crypto-generador-codigo';
 import { Sha256HashCodigo } from './infrastructure/out/security/sha256-hash-codigo';
+import { Resend } from 'resend';
+import { NotificadorCodigo } from './application/ports/notificador-codigo.port';
+import { ResendNotificadorCodigo } from './infrastructure/out/email/resend-notificador-codigo';
 
 @Module({
   imports: [
@@ -26,6 +29,14 @@ import { Sha256HashCodigo } from './infrastructure/out/security/sha256-hash-codi
     { provide: CodigoActivacionRepository, useClass: TypeOrmCodigoActivacionRepository },
     { provide: GeneradorCodigo, useClass: CryptoGeneradorCodigo },
     { provide: HashCodigo, useClass: Sha256HashCodigo },
+    {
+      provide: NotificadorCodigo,
+      useFactory: () =>
+        new ResendNotificadorCodigo(
+          new Resend(() => process.env.RESEND_API_KEY ?? ''),
+          process.env.EMAIL_REMITENTE || 'CicloHub <onboarding@resend.dev>',
+        ),
+    },
     { provide: Reloj, useClass: RelojSistema },
   ],
   exports: [CodigoActivacionRepository, HashCodigo],

@@ -29,3 +29,9 @@ export class CodigoNoUnicoError extends DomainError {
     super('No se ha podido generar un código de activación único');
   }
 }
+
+export class EnvioCodigoFallidoError extends DomainError {
+  constructor() {
+    super('No se ha podido enviar el código de activación por correo');
+  }
+}
