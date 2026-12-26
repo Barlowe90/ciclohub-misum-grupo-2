@@ -16,14 +16,17 @@ export class JwtAuthGuard implements CanActivate {
 
     let payload: unknown;
     try {
-      payload = await this.jwtService.verifyAsync<object>(token);
+      payload = await this.jwtService.verifyAsync<object>(token, { algorithms: ['HS256'] });
     } catch {
       throw new UnauthorizedException('Token de acceso no válido');
     }
-    if (!esUsuarioAutenticado(payload)) {
+    if (!esUsuarioAutenticado(payload) || !payload.sub.trim()) {
       throw new UnauthorizedException('Token de acceso no válido');
     }
 
+    if (!('exp' in payload) || typeof payload.exp !== 'number') {
+      throw new UnauthorizedException('Token de acceso no válido');
+    }
     request.usuario = payload;
     return true;
   }
@@ -33,6 +36,5 @@ const extraerToken = (cabecera: string | string[] | undefined): string | undefin
   if (typeof cabecera !== 'string') {
     return undefined;
   }
-  const [esquema, token] = cabecera.split(' ');
-  return esquema === 'Bearer' && token ? token : undefined;
+  return cabecera.match(/^Bearer\s+(\S+)$/i)?.[1];
 };

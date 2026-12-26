@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -10,4 +11,6 @@ if (existsSync(envFile)) {
 export const config = {
   port: Number(process.env.PORT) || 3004,
   jsonServerUrl: process.env.JSON_SERVER_URL || 'http://localhost:3005',
+  // Sin SESSION_SECRET se genera uno aleatorio en cada arranque.
+  sessionSecret: process.env.SESSION_SECRET || randomBytes(32).toString('hex'),
 };

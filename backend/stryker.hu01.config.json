@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "jest",
+  "coverageAnalysis": "perTest",
+  "checkers": ["typescript"],
+  "tsconfigFile": "tsconfig.json",
+  "concurrency": 4,
+  "mutate": [
+    "apps/usuarios/src/clientes/domain/aggregates/cliente.ts",
+    "apps/usuarios/src/clientes/domain/value-objects/telefono.ts",
+    "apps/usuarios/src/clientes/application/use-cases/registrar-cliente.use-case.ts"
+  ],
+  "reporters": ["html", "clear-text", "progress"],
+  "htmlReporter": {
+    "fileName": "reports/mutation/hu01/index.html"
+  },
+  "jest": {
+    "projectType": "custom",
+    "configFile": "package.json",
+    "enableFindRelatedTests": false,
+    "config": {
+      "testRegex": "clientes.*\\.spec\\.ts$"
+    }
+  }
+}

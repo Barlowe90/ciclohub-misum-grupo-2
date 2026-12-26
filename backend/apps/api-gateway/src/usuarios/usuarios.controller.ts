@@ -1,0 +1,65 @@
+import { Body, Controller, Headers, Post, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { UsuariosClient } from './usuarios.client';
+
+@Controller()
+export class UsuariosController {
+  constructor(private readonly usuariosClient: UsuariosClient) {}
+
+  @Post('administradores/login')
+  async login(
+    @Body() body: unknown,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.usuariosClient.post('/administradores/login', body);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
+
+  @Post('clientes/registro')
+  async registrarCliente(
+    @Body() body: unknown,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.usuariosClient.post('/clientes/registro', body);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
+
+  @Post('clientes/login')
+  async loginCliente(
+    @Body() body: unknown,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.usuariosClient.post('/clientes/login', body);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
+
+  @Post('gestores')
+  async crearGestor(
+    @Body() body: unknown,
+    @Headers('authorization') authorization: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.usuariosClient.post('/gestores', body, authorization);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
+
+  @Post('gestores/activar')
+  async activarGestor(
+    @Body() body: unknown,
+    @Headers('authorization') authorization: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.usuariosClient.post('/gestores/activar', body, authorization);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
+}

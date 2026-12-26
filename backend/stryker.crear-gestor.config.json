@@ -1,0 +1,16 @@
+{
+  "mutate": ["apps/usuarios/src/gestores/application/use-cases/crear-gestor.use-case.ts"],
+  "testRunner": "jest",
+  "coverageAnalysis": "perTest",
+  "reporters": ["clear-text", "progress", "html"],
+  "htmlReporter": {
+    "fileName": "reports/mutation/crear-gestor.html"
+  },
+  "jest": {
+    "configFile": "package.json",
+    "enableFindRelatedTests": true,
+    "config": {
+      "testRegex": "crear-gestor\\.use-case\\.spec\\.ts$"
+    }
+  }
+}

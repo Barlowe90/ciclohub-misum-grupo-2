@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import bcrypt from 'bcryptjs';
 import { DataService } from '../data/data.service';
 import { Transportista } from '../data/models';
@@ -8,6 +13,11 @@ export interface RegisterDto {
   email?: string;
   password?: string;
   passwordConfirm?: string;
+}
+
+export interface LoginDto {
+  email?: string;
+  password?: string;
 }
 
 export type TransportistaPublico = Omit<Transportista, 'password'>;
@@ -54,11 +64,19 @@ export class AuthService {
       password,
       createdAt: new Date().toISOString(),
     });
-    return {
-      id: creado.id,
-      nombre: creado.nombre,
-      email: creado.email,
-      createdAt: creado.createdAt,
-    };
+    return this.toPublico(creado);
+  }
+
+  async login({ email = '', password = '' }: LoginDto): Promise<TransportistaPublico> {
+    const transportista = await this.data.findTransportistaByEmail(email.trim().toLowerCase());
+    // Mismo mensaje en ambos casos para no revelar qué emails están registrados.
+    if (!transportista || !(await bcrypt.compare(password, transportista.password))) {
+      throw new UnauthorizedException('Email o contraseña incorrectos.');
+    }
+    return this.toPublico(transportista);
+  }
+
+  private toPublico({ id, nombre, email, createdAt }: Transportista): TransportistaPublico {
+    return { id, nombre, email, createdAt };
   }
 }

@@ -1,6 +1,6 @@
 import { Email } from '../../../shared/domain/value-objects/email';
 import { Administrador } from '../../domain/aggregates/administrador';
-import { CredencialesInvalidasError } from '../../domain/errors/administrador.errors';
+import { CredencialesInvalidasError } from '../../../shared/domain/errors/credenciales-invalidas.error';
 import { IniciarSesionAdministradorUseCase } from './iniciar-sesion-administrador.use-case';
 
 const EMAIL = 'dev@ciclohub.es';
@@ -25,7 +25,7 @@ describe('IniciarSesionAdministradorUseCase', () => {
     emitir = jest.fn().mockResolvedValue('token');
     casoDeUso = new IniciarSesionAdministradorUseCase(
       { buscarPorEmail },
-      { verificar },
+      { hashear: jest.fn(), verificar },
       { emitir },
     );
   });

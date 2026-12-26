@@ -6,9 +6,6 @@
         <p class="mt-1 text-sm opacity-70">Crea tu cuenta para empezar a trasladar bicicletas</p>
       </header>
 
-      {{#if registered}}
-        <div role="status" class="alert alert-success text-sm"><span>Cuenta creada correctamente. Ya formas parte de CicloHub Transportistas.</span></div>
-      {{/if}}
       {{> formErrors}}
 
       <label class="form-control w-full">
@@ -30,6 +27,7 @@
         </label>
       </div>
       <button class="btn btn-primary mt-2" type="submit">Crear cuenta</button>
+      <p class="text-center text-sm">¿Ya tienes cuenta? <a class="link link-primary" href="/auth/login">Inicia sesión</a></p>
     </form>
   </article>
 </section>
