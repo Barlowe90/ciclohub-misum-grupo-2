@@ -1,0 +1,73 @@
+
+@baseUrl = http://localhost:3001
+
+### HU-01 - Registro correcto (201)
+
+POST {{baseUrl}}/clientes/registro
+Content-Type: application/json
+
+{
+  "codigo": "ABCD-EFGH-JKMN",
+  "nombre": "Ana",
+  "apellidos": "García López",
+  "email": "ana@example.com",
+  "telefono": "+34600111222",
+  "fechaNacimiento": "2000-05-01",
+  "idioma": "ES"
+}
+
+### HU-01 - Código ya utilizado (400)
+
+POST {{baseUrl}}/clientes/registro
+Content-Type: application/json
+
+{
+  "codigo": "ABCD-EFGH-JKMN",
+  "nombre": "Pedro",
+  "apellidos": "García López",
+  "email": "pedro@example.com",
+  "telefono": "+34600111223",
+  "fechaNacimiento": "2000-05-01"
+}
+
+### HU-01 - Código inexistente (400)
+
+POST {{baseUrl}}/clientes/registro
+Content-Type: application/json
+
+{
+  "codigo": "AAAA-BBBB-CCCC",
+  "nombre": "Pedro",
+  "apellidos": "García López",
+  "email": "pedro@example.com",
+  "telefono": "+34600111223",
+  "fechaNacimiento": "2000-05-01"
+}
+
+### HU-01 - Email duplicado (409)
+
+POST {{baseUrl}}/clientes/registro
+Content-Type: application/json
+
+{
+  "codigo": "PQRS-TVWX-YZ23",
+  "nombre": "Pedro",
+  "apellidos": "García López",
+  "email": "ana@example.com",
+  "telefono": "+34600111223",
+  "fechaNacimiento": "2000-05-01"
+}
+
+### HU-01 - Teléfono inválido (400)
+
+POST {{baseUrl}}/clientes/registro
+Content-Type: application/json
+
+{
+  "codigo": "PQRS-TVWX-YZ23",
+  "nombre": "Pedro",
+  "apellidos": "García López",
+  "email": "pedro@example.com",
+  "telefono": "123",
+  "fechaNacimiento": "2000-05-01"
+}

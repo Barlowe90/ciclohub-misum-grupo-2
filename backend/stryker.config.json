@@ -1,0 +1,13 @@
+{
+  "mutate": ["apps/usuarios/src/gestores/application/use-cases/activar-gestor.use-case.ts"],
+  "testRunner": "jest",
+  "coverageAnalysis": "perTest",
+  "reporters": ["clear-text", "progress", "html"],
+  "jest": {
+    "configFile": "package.json",
+    "enableFindRelatedTests": true,
+    "config": {
+      "testRegex": "activar-gestor\\.use-case\\.spec\\.ts$"
+    }
+  }
+}
