@@ -4,7 +4,7 @@ import { CodigoActivacion } from '../../../domain/aggregates/codigo-activacion';
 import { CodigoActivacionRepository } from '../../../domain/repositories/codigo-activacion.repository';
 import { CodigoActivacionEntity } from './codigo-activacion.entity';
 import { CodigoActivacionMapper } from './codigo-activacion.mapper';
-import { LessThan, Repository } from 'typeorm';
+import { LessThan, Repository, MoreThanOrEqual } from 'typeorm';
 import { EstadoCodigo } from '../../../domain/enums/estado-codigo';
 
 @Injectable()
@@ -41,5 +41,13 @@ export class TypeOrmCodigoActivacionRepository extends CodigoActivacionRepositor
       },
       { estado: EstadoCodigo.REVOCADO },
     );
+  }
+
+  async buscarPendientes(gestorId: string, ahora: Date): Promise<CodigoActivacion[]> {
+    const filas = await this.repositorio.find({
+      where: { gestorId, estado: EstadoCodigo.EMITIDO, validoHasta: MoreThanOrEqual(ahora) },
+      order: { validoDesde: 'DESC' },
+    });
+    return filas.map((fila) => CodigoActivacionMapper.aDominio(fila));
   }
 }

@@ -6,4 +6,5 @@ export abstract class CodigoActivacionRepository {
   abstract buscarPorHash(codigoHash: string): Promise<CodigoActivacion | null>;
   abstract guardar(codigo: CodigoActivacion): Promise<void>;
   abstract anularAnteriores(nuevo: CodigoActivacion): Promise<void>;
+  abstract buscarPendientes(gestorId: string, ahora: Date): Promise<CodigoActivacion[]>;
 }

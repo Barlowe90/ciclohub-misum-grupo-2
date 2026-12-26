@@ -16,6 +16,7 @@ import { Sha256HashCodigo } from './infrastructure/out/security/sha256-hash-codi
 import { Resend } from 'resend';
 import { NotificadorCodigo } from './application/ports/notificador-codigo.port';
 import { ResendNotificadorCodigo } from './infrastructure/out/email/resend-notificador-codigo';
+import { ListarCodigosPendientesUseCase } from './application/use-cases/listar-codigos-pendientes.use-case';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { ResendNotificadorCodigo } from './infrastructure/out/email/resend-notif
   controllers: [CodigosActivacionController],
   providers: [
     GenerarCodigoActivacionUseCase,
+    ListarCodigosPendientesUseCase,
     { provide: CodigoActivacionRepository, useClass: TypeOrmCodigoActivacionRepository },
     { provide: GeneradorCodigo, useClass: CryptoGeneradorCodigo },
     { provide: HashCodigo, useClass: Sha256HashCodigo },
