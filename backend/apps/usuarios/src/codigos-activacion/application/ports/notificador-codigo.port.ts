@@ -1,4 +1,6 @@
+import { Either } from '@app/shared-kernel';
 import { Email } from '../../../shared/domain/value-objects/email';
+import { EnvioCodigoFallidoError } from '../../domain/errors/codigo-activacion.errors';
 
 export interface EnvioCodigo {
   email: Email;
@@ -9,5 +11,5 @@ export interface EnvioCodigo {
 
 /** Hace llegar el código al usuario. Lanza `EnvioCodigoFallidoError` si falla. */
 export abstract class NotificadorCodigo {
-  abstract enviar(envio: EnvioCodigo): Promise<void>;
+  abstract enviar(envio: EnvioCodigo): Promise<Either<EnvioCodigoFallidoError, void>>;
 }

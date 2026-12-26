@@ -25,8 +25,9 @@ describe('ResendNotificadorCodigo', () => {
   });
 
   it('envía el correo al usuario desde el remitente configurado', async () => {
-    await notificador.enviar(ENVIO);
+    const resultado = await notificador.enviar(ENVIO);
 
+    expect(resultado.isRight()).toBe(true);
     expect(send).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({ from: REMITENTE, to: 'ana@ejemplo.com' }),
@@ -50,8 +51,10 @@ describe('ResendNotificadorCodigo', () => {
       data: null,
       error: { name: 'validation_error', message: 'Dominio sin verificar' },
     });
+    const resultado = await notificador.enviar(ENVIO);
 
-    await expect(notificador.enviar(ENVIO)).rejects.toThrow(EnvioCodigoFallidoError);
+    expect(resultado.isLeft()).toBe(true);
+    expect(resultado.value).toBeInstanceOf(EnvioCodigoFallidoError);
 
     expect(log).toHaveBeenCalledWith(expect.stringContaining('Dominio sin verificar'));
     expect(log).not.toHaveBeenCalledWith(expect.stringContaining(ENVIO.codigo));

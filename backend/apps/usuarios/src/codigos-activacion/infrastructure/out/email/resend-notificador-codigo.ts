@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { Resend } from 'resend';
 import { EnvioCodigo, NotificadorCodigo } from '../../../application/ports/notificador-codigo.port';
 import { EnvioCodigoFallidoError } from '../../../domain/errors/codigo-activacion.errors';
+import { Either, left, right } from '@app/shared-kernel';
 
 const FORMATO_FECHA = new Intl.DateTimeFormat('es-ES', {
   dateStyle: 'long',
@@ -19,7 +20,11 @@ export class ResendNotificadorCodigo extends NotificadorCodigo {
     super();
   }
 
-  async enviar({ email, codigo, validoHasta }: EnvioCodigo): Promise<void> {
+  async enviar({
+    email,
+    codigo,
+    validoHasta,
+  }: EnvioCodigo): Promise<Either<EnvioCodigoFallidoError, void>> {
     const caducidad = FORMATO_FECHA.format(validoHasta);
 
     // Resend no lanza excepciones, devuelve el fallo en `error`.
@@ -30,7 +35,7 @@ export class ResendNotificadorCodigo extends NotificadorCodigo {
       subject: 'Tu código de activación de CicloHub',
       text: `Tu código de activación es ${codigo}. Puedes usarlo hasta el ${caducidad}.`,
       html: `
-        <p>Te gestor te ha invitado a unirte a CicloHub.</p>
+        <p>Tu gestor te ha invitado a unirte a CicloHub.</p>
         <p>Tu código de activación es <strong>${codigo}</strong>.</p>
         <p>Puedes usarlo una sola vez, hasta el ${caducidad}.</p>
       `,
@@ -38,7 +43,8 @@ export class ResendNotificadorCodigo extends NotificadorCodigo {
 
     if (error) {
       this.logger.error(`Resend no ha enviado el correo: ${error.name} - ${error.message}`);
-      throw new EnvioCodigoFallidoError();
+      return left(new EnvioCodigoFallidoError());
     }
+    return right(undefined);
   }
 }
