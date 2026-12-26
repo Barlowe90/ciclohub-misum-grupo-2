@@ -9,6 +9,7 @@ import {
   Post,
   UseGuards,
   BadRequestException,
+  BadGatewayException,
   Body,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../shared/infrastructure/auth/jwt-auth.guard';
@@ -23,7 +24,10 @@ import {
   GenerarCodigoActivacionUseCase,
   ErrorGenerarCodigo,
 } from '../../../application/use-cases/generar-codigo-activacion.use-case';
-import { GestorNoEncontradoError } from '../../../domain/errors/codigo-activacion.errors';
+import {
+  GestorNoEncontradoError,
+  EnvioCodigoFallidoError,
+} from '../../../domain/errors/codigo-activacion.errors';
 import { EmailInvalidoError } from '../../../../shared/domain/errors/email-invalido.error';
 
 const aExcepcionHttp = (error: ErrorGenerarCodigo): HttpException => {
@@ -32,6 +36,9 @@ const aExcepcionHttp = (error: ErrorGenerarCodigo): HttpException => {
   }
   if (error instanceof GestorNoEncontradoError) {
     return new NotFoundException(error.message);
+  }
+  if (error instanceof EnvioCodigoFallidoError) {
+    return new BadGatewayException(error.message);
   }
   return new ConflictException(error.message);
 };

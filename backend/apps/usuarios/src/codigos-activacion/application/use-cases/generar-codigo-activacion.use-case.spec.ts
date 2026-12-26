@@ -1,5 +1,5 @@
 import { Email } from '../../../shared/domain/value-objects/email';
-import { Periodo } from '@app/shared-kernel';
+import { Periodo, left, right } from '@app/shared-kernel';
 import { Suscripcion } from '../../../gestores/domain/entities/suscripcion';
 import { EstadoSuscripcion } from '../../../gestores/domain/enums/estado-suscripcion';
 import { PlanSuscripcion } from '../../../gestores/domain/enums/plan-suscripcion';
@@ -13,6 +13,7 @@ import {
   CodigoNoUnicoError,
   GestorNoActivoError,
   GestorNoEncontradoError,
+  EnvioCodigoFallidoError,
 } from '../../domain/errors/codigo-activacion.errors';
 import {
   DIAS_VALIDEZ_CODIGO,
@@ -72,6 +73,8 @@ describe('GenerarCodigoActivacionUseCase', () => {
   let generar: jest.Mock;
   let calcular: jest.Mock;
   let casoDeUso: GenerarCodigoActivacionUseCase;
+  let enviar: jest.Mock;
+  let anularAnteriores: jest.Mock;
 
   beforeEach(() => {
     buscarPorId = jest.fn().mockResolvedValue(gestorCon(EstadoGestor.ACTIVO));
@@ -79,11 +82,14 @@ describe('GenerarCodigoActivacionUseCase', () => {
     guardar = jest.fn().mockResolvedValue(undefined);
     generar = jest.fn().mockReturnValueOnce(CODIGO).mockReturnValueOnce(OTRO_CODIGO);
     calcular = jest.fn((codigo: string) => `hash(${codigo})`);
+    enviar = jest.fn().mockResolvedValue(right(undefined));
+    anularAnteriores = jest.fn().mockResolvedValue(undefined);
     casoDeUso = new GenerarCodigoActivacionUseCase(
       { buscarPorId, buscarPorCif: jest.fn(), guardarActivacion: jest.fn(), guardar: jest.fn() },
-      { buscarPorId: jest.fn(), buscarPorHash, guardar },
+      { buscarPorId: jest.fn(), buscarPorHash, guardar, anularAnteriores },
       { generar },
       { calcular },
+      { enviar },
       { ahora: () => new Date(AHORA) },
     );
   });
@@ -152,6 +158,29 @@ describe('GenerarCodigoActivacionUseCase', () => {
       );
       expect(buscarPorHash).toHaveBeenCalledTimes(MAX_INTENTOS_CODIGO_UNICO);
       expect(guardar).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('envío al usuario', () => {
+    it('envía el código en claro al email autorizado y anula los anteriores', async () => {
+      const { codigo, validoHasta } = await generarValido();
+
+      expect(enviar).toHaveBeenCalledTimes(1);
+      expect(enviar).toHaveBeenCalledWith({ email: Email.crear(EMAIL), codigo, validoHasta });
+      expect(anularAnteriores).toHaveBeenCalledWith(codigoGuardado());
+    });
+
+    it('si el envío falla, anula el código nuevo y conserva los anteriores', async () => {
+      const error = new EnvioCodigoFallidoError();
+      enviar.mockResolvedValue(left(error));
+
+      const resultado = await casoDeUso.ejecutar({ gestorId: GESTOR_ID, email: EMAIL });
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toBe(error);
+      expect(guardar).toHaveBeenCalledTimes(2);
+      expect(codigoGuardado().estado).toBe(EstadoCodigo.REVOCADO);
+      expect(anularAnteriores).not.toHaveBeenCalled();
     });
   });
 

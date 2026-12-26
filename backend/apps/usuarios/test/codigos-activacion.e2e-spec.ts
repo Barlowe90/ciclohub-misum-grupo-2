@@ -1,4 +1,4 @@
-import { Periodo } from '@app/shared-kernel';
+import { left, Periodo, right } from '@app/shared-kernel';
 import { Suscripcion } from '../src/gestores/domain/entities/suscripcion';
 import { EstadoSuscripcion } from '../src/gestores/domain/enums/estado-suscripcion';
 import { PlanSuscripcion } from '../src/gestores/domain/enums/plan-suscripcion';
@@ -16,6 +16,8 @@ import { Gestor } from '../src/gestores/domain/aggregates/gestor';
 import { EstadoGestor } from '../src/gestores/domain/enums/estado-gestor';
 import { GestorRepository } from '../src/gestores/domain/repositories/gestor.repository';
 import { UsuariosModule } from '../src/usuarios.module';
+import { NotificadorCodigo } from '../src/codigos-activacion/application/ports/notificador-codigo.port';
+import { EnvioCodigoFallidoError } from '../src/codigos-activacion/domain/errors/codigo-activacion.errors';
 
 /**
  * Se ejecuta contra la base indicada por DB_HOST, DB_NAME  y necesita JWT_SECRET. Se vacían las tablas antes de cada test.
@@ -25,6 +27,9 @@ describe('POST /codigos-activacion (e2e)', () => {
   let gestores: GestorRepository;
   let codigos: Repository<CodigoActivacionEntity>;
   let jwt: JwtService;
+
+  /** Sustituye a Resend para que los tests no envíen correos. */
+  const enviar = jest.fn();
 
   const crearGestor = async (estado: EstadoGestor = EstadoGestor.ACTIVO): Promise<Gestor> => {
     const ahora = new Date();
@@ -68,7 +73,10 @@ describe('POST /codigos-activacion (e2e)', () => {
   };
 
   beforeAll(async () => {
-    const modulo = await Test.createTestingModule({ imports: [UsuariosModule] }).compile();
+    const modulo = await Test.createTestingModule({ imports: [UsuariosModule] })
+      .overrideProvider(NotificadorCodigo)
+      .useValue({ enviar })
+      .compile();
     app = modulo.createNestApplication();
     await app.init();
     gestores = app.get(GestorRepository);
@@ -77,6 +85,7 @@ describe('POST /codigos-activacion (e2e)', () => {
   });
 
   beforeEach(async () => {
+    enviar.mockReset().mockResolvedValue(right(undefined));
     await app.get(DataSource).query('TRUNCATE TABLE codigos_activacion, gestores, suscripciones');
   });
 
@@ -126,6 +135,47 @@ describe('POST /codigos-activacion (e2e)', () => {
       const esperado = createHash('sha256').update(codigo.replace(/-/g, '')).digest('hex');
       expect(fila.codigoHash).toBe(esperado);
       expect(JSON.stringify(fila)).not.toContain(codigo);
+    });
+  });
+
+  describe('envío al usuario', () => {
+    const estadoDe = async (respuesta: request.Response) =>
+      (await codigos.findOneByOrFail({ id: (respuesta.body as { id: string }).id })).estado;
+
+    it('envía al usuario el mismo código que devuelve al gestor', async () => {
+      const gestor = await crearGestor();
+
+      const respuesta = await generar(await tokenDeGestor(gestor.id)).expect(201);
+
+      const { codigo } = respuesta.body as { codigo: string };
+      expect(enviar).toHaveBeenCalledTimes(1);
+      expect(enviar).toHaveBeenCalledWith(
+        expect.objectContaining({ codigo, email: { valor: 'ana@ejemplo.com' } }),
+      );
+    });
+
+    it('reenvío: envía un código nuevo y anula el anterior de ese usuario', async () => {
+      const token = await tokenDeGestor((await crearGestor()).id);
+      const deLuis = await generar(token, 'luis@ejemplo.com').expect(201);
+      const anterior = await generar(token).expect(201);
+
+      const nuevo = await generar(token).expect(201);
+
+      expect(await estadoDe(anterior)).toBe('REVOCADO');
+      expect(await estadoDe(nuevo)).toBe('EMITIDO');
+      expect(await estadoDe(deLuis)).toBe('EMITIDO');
+    });
+
+    it('502: si falla el correo, anula el código nuevo y conserva el anterior', async () => {
+      const token = await tokenDeGestor((await crearGestor()).id);
+      const anterior = await generar(token).expect(201);
+      enviar.mockResolvedValue(left(new EnvioCodigoFallidoError()));
+
+      await generar(token).expect(502);
+
+      expect(await estadoDe(anterior)).toBe('EMITIDO');
+      expect(await codigos.countBy({ estado: 'EMITIDO' })).toBe(1);
+      expect(await codigos.countBy({ estado: 'REVOCADO' })).toBe(1);
     });
   });
 

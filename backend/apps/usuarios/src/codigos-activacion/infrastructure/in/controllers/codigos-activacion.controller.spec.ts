@@ -3,12 +3,14 @@ import {
   ConflictException,
   ForbiddenException,
   NotFoundException,
+  BadGatewayException,
 } from '@nestjs/common';
 import { Rol } from '../../../../shared/infrastructure/auth/usuario-autenticado';
 import { GenerarCodigoActivacionUseCase } from '../../../application/use-cases/generar-codigo-activacion.use-case';
 import {
   GestorNoActivoError,
   GestorNoEncontradoError,
+  EnvioCodigoFallidoError,
 } from '../../../domain/errors/codigo-activacion.errors';
 import { CodigosActivacionController } from './codigos-activacion.controller';
 import { EmailInvalidoError } from '../../../../shared/domain/errors/email-invalido.error';
@@ -54,6 +56,7 @@ describe('CodigosActivacionController', () => {
     ['un email no válido', 400, new EmailInvalidoError('ana@'), BadRequestException],
     ['un gestor inexistente', 404, new GestorNoEncontradoError('gestor-1'), NotFoundException],
     ['un gestor inactivo', 409, new GestorNoActivoError('gestor-1'), ConflictException],
+    ['un fallo en el envío', 502, new EnvioCodigoFallidoError(), BadGatewayException],
   ])('traduce %s a %i', async (_caso, _estado, error, excepcion) => {
     ejecutar.mockResolvedValue(left(error));
 

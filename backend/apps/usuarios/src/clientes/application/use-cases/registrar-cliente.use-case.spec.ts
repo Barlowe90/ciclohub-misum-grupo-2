@@ -59,6 +59,7 @@ describe('RegistrarClienteUseCase', () => {
         buscarPorId: jest.fn(),
         buscarPorHash,
         guardar: jest.fn(),
+        anularAnteriores: jest.fn(),
       },
       { calcular },
       { existeEmail, buscarPorEmail: jest.fn() },

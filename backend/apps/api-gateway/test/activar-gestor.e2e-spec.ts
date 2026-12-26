@@ -16,6 +16,8 @@ import { PlanSuscripcion } from '../../usuarios/src/gestores/domain/enums/plan-s
 import { TipoGestor } from '../../usuarios/src/gestores/domain/enums/tipo-gestor';
 import { GestorEntity } from '../../usuarios/src/gestores/infrastructure/out/persistence/gestor.entity';
 import { SuscripcionEntity } from '../../usuarios/src/gestores/infrastructure/out/persistence/suscripcion.entity';
+import { right } from '@app/shared-kernel';
+import { NotificadorCodigo } from '../../usuarios/src/codigos-activacion/application/ports/notificador-codigo.port';
 
 describe('SCRUM-28: crear y activar un gestor (aceptación a través del API Gateway)', () => {
   let usuarios: INestApplication<App>;
@@ -37,7 +39,10 @@ describe('SCRUM-28: crear y activar un gestor (aceptación a través del API Gat
 
   beforeAll(async () => {
     // Usuarios escucha en un puerto libre para que el gateway use su cliente HTTP real.
-    const moduloUsuarios = await Test.createTestingModule({ imports: [UsuariosModule] }).compile();
+    const moduloUsuarios = await Test.createTestingModule({ imports: [UsuariosModule] })
+      .overrideProvider(NotificadorCodigo)
+      .useValue({ enviar: () => Promise.resolve(right(undefined)) })
+      .compile();
     usuarios = moduloUsuarios.createNestApplication();
     await usuarios.listen(0, '127.0.0.1');
 

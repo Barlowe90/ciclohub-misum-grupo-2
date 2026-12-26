@@ -7,6 +7,7 @@ import {
   CodigoNoUnicoError,
   GestorNoActivoError,
   GestorNoEncontradoError,
+  EnvioCodigoFallidoError,
 } from '../../domain/errors/codigo-activacion.errors';
 import { CodigoActivacionRepository } from '../../domain/repositories/codigo-activacion.repository';
 import { GenerarCodigoActivacionCommand } from '../commands/generar-codigo-activacion.command';
@@ -15,8 +16,10 @@ import { HashCodigo } from '../ports/hash-codigo.port';
 import { Email } from '../../../shared/domain/value-objects/email';
 import { EmailInvalidoError } from '../../../shared/domain/errors/email-invalido.error';
 import { Either, left, right } from '@app/shared-kernel';
+import { NotificadorCodigo } from '../ports/notificador-codigo.port';
 
-export type ErrorGenerarCodigo = GestorNoEncontradoError | GestorNoActivoError | EmailInvalidoError;
+export type ErrorGenerarCodigo =
+  GestorNoEncontradoError | GestorNoActivoError | EmailInvalidoError | EnvioCodigoFallidoError;
 
 export const DIAS_VALIDEZ_CODIGO = 7;
 export const MAX_INTENTOS_CODIGO_UNICO = 3;
@@ -48,6 +51,7 @@ export class GenerarCodigoActivacionUseCase {
     private readonly codigos: CodigoActivacionRepository,
     private readonly generador: GeneradorCodigo,
     private readonly hash: HashCodigo,
+    private readonly notificador: NotificadorCodigo,
     private readonly reloj: Reloj,
   ) {}
 
@@ -76,6 +80,15 @@ export class GenerarCodigoActivacionUseCase {
     );
 
     await this.codigos.guardar(codigoActivacion);
+    const envio = await this.notificador.enviar({ email: email.value, codigo, validoHasta });
+    if (envio.isLeft()) {
+      codigoActivacion.revocar(ahora);
+      await this.codigos.guardar(codigoActivacion);
+      return left(envio.value);
+    }
+
+    // Si falla, el anterior código sigue sirviendo.
+    await this.codigos.anularAnteriores(codigoActivacion);
     return right({ id: codigoActivacion.id, codigo, validoHasta });
   }
 

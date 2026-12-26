@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { CodigoActivacion } from '../../../domain/aggregates/codigo-activacion';
 import { CodigoActivacionRepository } from '../../../domain/repositories/codigo-activacion.repository';
 import { CodigoActivacionEntity } from './codigo-activacion.entity';
 import { CodigoActivacionMapper } from './codigo-activacion.mapper';
+import { LessThan, Repository } from 'typeorm';
+import { EstadoCodigo } from '../../../domain/enums/estado-codigo';
 
 @Injectable()
 export class TypeOrmCodigoActivacionRepository extends CodigoActivacionRepository {
@@ -27,5 +28,18 @@ export class TypeOrmCodigoActivacionRepository extends CodigoActivacionRepositor
 
   async guardar(codigo: CodigoActivacion): Promise<void> {
     await this.repositorio.save(CodigoActivacionMapper.aEntidad(codigo));
+  }
+
+  /** Método para anular los códigos anteriores enviados por un gestor a un mismo usuario */
+  async anularAnteriores(nuevo: CodigoActivacion): Promise<void> {
+    await this.repositorio.update(
+      {
+        gestorId: nuevo.gestorId,
+        email: nuevo.email.valor,
+        estado: EstadoCodigo.EMITIDO,
+        validoDesde: LessThan(nuevo.validez.inicio),
+      },
+      { estado: EstadoCodigo.REVOCADO },
+    );
   }
 }
