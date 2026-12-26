@@ -3,6 +3,7 @@ import { CodigoActivacion } from '../../../codigos-activacion/domain/aggregates/
 import { EstadoCodigo } from '../../../codigos-activacion/domain/enums/estado-codigo';
 import { EstadoUsuario } from '../../../shared/domain/enums/estado-usuario';
 import { EmailInvalidoError } from '../../../shared/domain/errors/email-invalido.error';
+import { Email } from '../../../shared/domain/value-objects/email';
 import { Idioma } from '../enums/idioma';
 import {
   CodigoActivacionInvalidoError,
@@ -23,6 +24,7 @@ describe('Cliente', () => {
       {
         id: 'codigo-1',
         gestorId: 'gestor-1',
+        email: Email.crear('ana@ejemplo.com'),
         codigoHash: 'hash-codigo',
         validoHasta: new Date('2026-12-24T10:00:00Z'),
       },

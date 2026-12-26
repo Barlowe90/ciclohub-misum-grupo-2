@@ -1,3 +1,4 @@
+import { Email } from '../../../../shared/domain/value-objects/email';
 import { CodigoActivacion } from '../../../domain/aggregates/codigo-activacion';
 import { EstadoCodigo } from '../../../domain/enums/estado-codigo';
 import { CodigoActivacionMapper } from './codigo-activacion.mapper';
@@ -7,6 +8,7 @@ const emitido = (): CodigoActivacion =>
     {
       id: '0b6f1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d',
       gestorId: '5b9f2c1e-8d3a-4f6b-9c2d-1a2b3c4d5e6f',
+      email: Email.crear('ana@ejemplo.com'),
       codigoHash: 'a'.repeat(64),
       validoHasta: new Date('2026-12-24T10:00:00Z'),
     },
@@ -25,6 +27,8 @@ describe('CodigoActivacionMapper', () => {
     expect(fila.usadoPor).toBeNull();
     expect(reconstruido.estado).toBe(EstadoCodigo.EMITIDO);
     expect(reconstruido.gestorId).toBe(codigo.gestorId);
+    expect(fila.email).toBe('ana@ejemplo.com');
+    expect(reconstruido.email.equals(codigo.email)).toBe(true);
     expect(reconstruido.validez.equals(codigo.validez)).toBe(true);
     expect(reconstruido.usadoPor).toBeUndefined();
   });

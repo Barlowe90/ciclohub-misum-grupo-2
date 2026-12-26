@@ -5,7 +5,8 @@ type RutaUsuarios =
   | '/clientes/registro'
   | '/clientes/login'
   | '/gestores'
-  | '/gestores/activar';
+  | '/gestores/activar'
+  | '/codigos-activacion';
 
 export interface RespuestaUsuarios {
   status: number;
@@ -16,9 +17,18 @@ export interface RespuestaUsuarios {
 export class UsuariosClient {
   private readonly baseUrl = process.env.USUARIOS_BASE_URL ?? 'http://localhost:3001';
 
-  async post(
+  get(ruta: RutaUsuarios, authorization?: string): Promise<RespuestaUsuarios> {
+    return this.enviar('GET', ruta, undefined, authorization);
+  }
+
+  post(ruta: RutaUsuarios, body: unknown, authorization?: string): Promise<RespuestaUsuarios> {
+    return this.enviar('POST', ruta, JSON.stringify(body ?? {}), authorization);
+  }
+
+  private async enviar(
+    method: 'GET' | 'POST',
     ruta: RutaUsuarios,
-    body: unknown,
+    body: string | undefined,
     authorization?: string,
   ): Promise<RespuestaUsuarios> {
     const headers: Record<string, string> = {
@@ -31,9 +41,9 @@ export class UsuariosClient {
 
     try {
       const respuesta = await fetch(`${this.baseUrl}${ruta}`, {
-        method: 'POST',
+        method,
         headers,
-        body: JSON.stringify(body ?? {}),
+        body,
         signal: AbortSignal.timeout(5000),
         redirect: 'error',
       });

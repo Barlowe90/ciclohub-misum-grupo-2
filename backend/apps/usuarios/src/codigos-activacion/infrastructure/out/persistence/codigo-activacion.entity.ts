@@ -1,5 +1,5 @@
 import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
-
+import { LONGITUD_MAXIMA_EMAIL } from '../../../../shared/domain/value-objects/email';
 @Entity('codigos_activacion')
 export class CodigoActivacionEntity {
   @PrimaryColumn('uuid')
@@ -8,6 +8,9 @@ export class CodigoActivacionEntity {
   @Index()
   @Column({ name: 'gestor_id', type: 'uuid' })
   gestorId!: string;
+
+  @Column({ type: 'varchar', length: LONGITUD_MAXIMA_EMAIL })
+  email!: string;
 
   /** Únique garantiza que no haya dos códigos iguales. */
   @Column({ name: 'codigo_hash', type: 'varchar', length: 64, unique: true })
