@@ -67,6 +67,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       DB_NAME: ${POSTGRES_FLOTA_DB:-ciclohub_flota}
       DB_SYNCHRONIZE: "true"
+      JWT_SECRET: ${JWT_SECRET}
     command: ["node", "dist/apps/flota/main.js"]
     depends_on:
       postgres-flota:
