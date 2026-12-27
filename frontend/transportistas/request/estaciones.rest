@@ -1,0 +1,36 @@
+
+@baseUrl = http://localhost:3014
+@dataUrl = http://localhost:3015
+@cicloHubUrl = http://localhost:3012
+@email = adri@ciclohub.com
+@password = secreta123
+@cookie = transportistas.sid=s%3ACQR1llStA9UXRdvpOrTe0p22lqhuZ9L7.V1pEj%2B%2Bg4zPq01G0Tcrx8sgxRQCoCqmR7h0aB%2FIc5AI
+
+### CP-01: Acceso sin sesión (302)
+GET {{baseUrl}}/estaciones
+Cookie: transportistas.sid=INVALIDA
+
+### CP-02: Petición JSON sin sesión (401)
+GET {{baseUrl}}/estaciones
+Accept: application/json
+Cookie: transportistas.sid=INVALIDA
+
+### CP-03: Inicio de sesión (302)
+POST {{baseUrl}}/auth/login
+Content-Type: application/x-www-form-urlencoded
+
+email={{email}}&password={{password}}
+
+### CP-04: Consultar estaciones con sesión válida (200)
+GET {{baseUrl}}/estaciones
+Cookie: {{cookie}}
+
+### CP-05: Verificar las inscripciones de la base de datos de pruebas
+GET {{dataUrl}}/inscripciones?_where=%7B%22transportistaId%22%3A%7B%22eq%22%3A%22t-1%22%7D%7D
+
+### CP-06: Consultar directamente la API simulada (200)
+GET {{cicloHubUrl}}/stations
+
+### CP-07: Consultar estaciones con la API de CicloHub detenida (503)
+GET {{baseUrl}}/estaciones
+Cookie: {{cookie}}
