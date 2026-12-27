@@ -1,13 +1,4 @@
 {
-  "transportistas": [
-    {
-      "nombre": "barlowe a",
-      "email": "barlowe@ciclohub.com",
-      "password": "$2b$10$hkdrvJWOokJ.mFxSZfekN.YtpNoPdFUG1NyBxr02dmuazCllDWpB.",
-      "createdAt": "2026-12-27T07:25:38.253Z",
-      "id": "QE88f_Lxymg"
-    }
-  ],
-  "inscripciones": [],
-  "$schema": "./node_modules/json-server/schema.json"
+  "transportistas": [],
+  "inscripciones": []
 }
