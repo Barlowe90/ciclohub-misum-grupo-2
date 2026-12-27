@@ -1,7 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   // Las clases que se usan desde JS (public/js) tambien se escanean.
-  content: ["./src/views/**/*.hbs", "./public/js/**/*.js"],
+  content: ["./src/views/**/*.hbs", "./public/js/**/*.js", "./src/common/hbs-helpers.ts"],
   darkMode: ["class", '[data-theme="ciclovis-dark"]'],
   theme: {
     extend: {

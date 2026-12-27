@@ -124,15 +124,19 @@
 
             <footer class='card-actions mt-1'>
 
-              {{#if subscribed}}
-                <span class='badge badge-primary badge-outline'>
-                  Inscrito
-                </span>
-              {{else}}
-                <span class='text-sm opacity-70'>
-                  No inscrito
-                </span>
-              {{/if}}
+              <span
+                class='subscribed-flag badge badge-primary badge-outline
+                  {{#unless subscribed}}hidden{{/unless}}'
+              >
+                Inscrito
+              </span>
+              <button
+                type='button'
+                class='btn btn-primary btn-sm {{#if subscribed}}hidden{{/if}}'
+                data-action='subscribe'
+              >
+                Inscribirse
+              </button>
 
             </footer>
 

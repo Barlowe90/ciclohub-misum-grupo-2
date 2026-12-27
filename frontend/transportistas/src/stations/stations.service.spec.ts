@@ -7,7 +7,7 @@ import { StationsService } from './stations.service';
 
 describe('StationsService', () => {
   let service: StationsService;
-  let data: jest.Mocked<Pick<DataService, 'inscripciones'>>;
+  let data: jest.Mocked<Pick<DataService, 'inscripciones' | 'crearInscripcion'>>;
   let cicloHub: jest.Mocked<Pick<CicloHubService, 'getStations'>>;
 
   const plaza: Station = {
@@ -36,7 +36,7 @@ describe('StationsService', () => {
   };
 
   beforeEach(() => {
-    data = { inscripciones: jest.fn() };
+    data = { inscripciones: jest.fn(), crearInscripcion: jest.fn() };
     cicloHub = { getStations: jest.fn() };
 
     data.inscripciones.mockResolvedValue(right([inscripcion]));
@@ -155,5 +155,47 @@ describe('StationsService', () => {
 
     expect(resultado.isLeft()).toBe(true);
     expect(resultado.value).toEqual(error);
+  });
+
+  describe('subscribe', () => {
+    it('guarda la inscripción en una estación en la que no está inscrito', async () => {
+      const nueva = { ...inscripcion, id: 'i-2', stationId: '2' };
+      data.crearInscripcion.mockResolvedValue(right(nueva));
+
+      const resultado = await service.subscribe('t-1', '2');
+
+      expect(resultado.isRight()).toBe(true);
+      expect(resultado.value).toEqual(nueva);
+      expect(data.crearInscripcion).toHaveBeenCalledWith({
+        transportistaId: 't-1',
+        stationId: '2',
+        createdAt: expect.any(String) as string,
+      });
+    });
+
+    it.each([
+      ['una estación en la que ya está inscrito', '1', 'YA_INSCRITO'],
+      ['una estación que no existe', '999', 'ESTACION_NO_ENCONTRADA'],
+    ])('no guarda nada con %s', async (_caso, stationId, tipo) => {
+      const resultado = await service.subscribe('t-1', stationId);
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toMatchObject({ tipo });
+      expect(data.crearInscripcion).not.toHaveBeenCalled();
+    });
+
+    it('no guarda nada si no se pueden consultar las estaciones', async () => {
+      const error = {
+        tipo: 'CICLOHUB_NO_DISPONIBLE' as const,
+        mensaje: 'No se puede conectar con CicloHub.',
+      };
+      cicloHub.getStations.mockResolvedValue(left(error));
+
+      const resultado = await service.subscribe('t-1', '2');
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toEqual(error);
+      expect(data.crearInscripcion).not.toHaveBeenCalled();
+    });
   });
 });
