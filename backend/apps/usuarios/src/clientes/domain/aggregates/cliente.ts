@@ -46,7 +46,8 @@ export class Cliente extends Usuario<ClienteProps> {
 
   /**
    * Crea el cliente en estado ACTIVO dentro del gestor que emitió el código y
-   * canjea el código. Si algún dato no es válido, el código no se toca.
+   * canjea el código. El código es personal: solo sirve para el email al que se
+   * envió. Si algún dato no es válido, el código no se toca.
    */
   static activarConCodigo(
     codigo: CodigoActivacion,
@@ -70,6 +71,10 @@ export class Cliente extends Usuario<ClienteProps> {
       estado: EstadoUsuario.ACTIVO,
       fechaAlta: new Date(ahora),
     });
+
+    if (!cliente.email.equals(codigo.email)) {
+      throw new CodigoActivacionInvalidoError();
+    }
 
     codigo.canjear(cliente.id, ahora);
     cliente.registrar(

@@ -24,7 +24,7 @@ export class EmailYaRegistradoError extends DomainError {
   }
 }
 
-/** Mensaje genérico para no revelar si el código no existe, ya se usó o ha caducado. */
+/** Mensaje genérico para no revelar si no existe, ya se usó, ha caducado o es de otro email. */
 export class CodigoActivacionInvalidoError extends DomainError {
   constructor() {
     super('El código de activación no es válido');
