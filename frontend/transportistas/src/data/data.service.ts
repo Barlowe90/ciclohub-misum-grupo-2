@@ -1,7 +1,9 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import axios, { AxiosInstance } from 'axios';
 import { config } from '../config';
-import { Collection, Transportista } from './models';
+import { Collection, Transportista, Inscripcion } from './models';
+import { Either, left, right } from '../common/either';
+import { DataError } from './data.errors';
 
 type Filter = Record<string, string>;
 
@@ -33,13 +35,18 @@ export class DataService {
     }
   }
 
-  private find<T>(collection: Collection, filter: Filter = {}): Promise<T[]> {
+  private buildParams(filter: Filter = {}): { _where?: string } {
     const where = Object.fromEntries(
       Object.entries(filter).map(([key, value]) => [key, { eq: value }]),
     );
+
+    return Object.keys(where).length ? { _where: JSON.stringify(where) } : {};
+  }
+
+  private find<T>(collection: Collection, filter: Filter = {}): Promise<T[]> {
     return this.request(() =>
       this.http.get<T[]>(`/${collection}`, {
-        params: Object.keys(where).length ? { _where: JSON.stringify(where) } : {},
+        params: this.buildParams(filter),
       }),
     );
   }
@@ -56,5 +63,27 @@ export class DataService {
 
   createTransportista(data: Omit<Transportista, 'id'>): Promise<Transportista> {
     return this.create<Transportista>('transportistas', data);
+  }
+
+  async inscripciones(transportistaId: string): Promise<Either<DataError, Inscripcion[]>> {
+    try {
+      const { data } = await this.http.get<Inscripcion[]>('/inscripciones', {
+        params: this.buildParams({ transportistaId }),
+      });
+
+      return right(data);
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error) && !error.response) {
+        return left({
+          tipo: 'SERVIDOR_DATOS_NO_DISPONIBLE',
+          mensaje: 'No se puede conectar con el servidor de datos.',
+        });
+      }
+
+      return left({
+        tipo: 'CONSULTA_INSCRIPCIONES_FALLIDA',
+        mensaje: 'No se han podido consultar las inscripciones.',
+      });
+    }
   }
 }

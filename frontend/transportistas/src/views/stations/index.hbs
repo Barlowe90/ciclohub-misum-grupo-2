@@ -1,0 +1,160 @@
+<section aria-labelledby='stations-title'>
+
+  <header class='mb-6 flex flex-col gap-1 md:flex-row md:items-end md:justify-between'>
+    <div>
+      <h1 id='stations-title' class='text-3xl font-black md:text-4xl'>
+        Estaciones
+      </h1>
+      <p class='mt-1 text-sm opacity-70'>
+        Consulta y busca las estaciones de CicloHub.
+      </p>
+    </div>
+
+    {{#unless error}}
+      <p class='text-sm opacity-70'>
+        <strong id='subscribed-count'>{{subscribedCount}}</strong>
+        inscritas ·
+        {{stations.length}}
+        en total
+      </p>
+    {{/unless}}
+  </header>
+
+  {{#if error}}
+
+    <div role='alert' class='alert alert-warning mb-6'>
+      <span>{{error}}</span>
+    </div>
+
+  {{else}}
+
+    <form
+      id='station-filters'
+      class='mb-6 flex flex-col gap-3 md:flex-row md:items-center'
+      role='search'
+    >
+
+      <label class='input input-bordered flex w-full items-center md:max-w-md'>
+        <input
+          id='station-search'
+          name='q'
+          type='search'
+          class='grow'
+          placeholder='Buscar por nombre o dirección'
+          aria-label='Buscar estaciones'
+          autocomplete='off'
+        />
+      </label>
+
+      <div
+        class='join join-vertical sm:join-horizontal'
+        role='group'
+        aria-label='Filtrar estaciones'
+      >
+
+        <button
+          type='button'
+          class='btn join-item btn-sm btn-active'
+          data-filter='all'
+          aria-pressed='true'
+        >
+          Todas
+        </button>
+
+        <button
+          type='button'
+          class='btn join-item btn-sm'
+          data-filter='subscribed'
+          aria-pressed='false'
+        >
+          Inscritas
+        </button>
+
+        <button type='button' class='btn join-item btn-sm' data-filter='empty' aria-pressed='false'>
+          Sin bicis
+        </button>
+
+        <button type='button' class='btn join-item btn-sm' data-filter='full' aria-pressed='false'>
+          Sin huecos
+        </button>
+
+      </div>
+    </form>
+
+    <ul id='station-list' class='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+
+      {{#each stations}}
+
+        <li
+          class='station-card card bg-base-100 shadow-sm'
+          data-station-id='{{id}}'
+          data-search='{{nombre}} {{direccion}}'
+          data-subscribed='{{subscribed}}'
+          data-availability='{{disponibilidad}}'
+        >
+
+          <article class='card-body gap-3 p-5'>
+
+            <header class='flex flex-wrap items-start justify-between gap-2'>
+              <h2 class='card-title text-lg'>{{nombre}}</h2>
+
+              <span class='badge {{availabilityBadge disponibilidad}}'>
+                {{availabilityLabel disponibilidad}}
+              </span>
+            </header>
+
+            <p class='text-sm opacity-70'>{{direccion}}</p>
+
+            <div>
+              <div class='mb-1 flex justify-between text-xs opacity-70'>
+                <span>{{bicisDisponibles}} bicis disponibles</span>
+                <span>{{huecosLibres}} huecos libres</span>
+              </div>
+
+              {{#if capacidad}}
+                <progress
+                  class='progress progress-success w-full'
+                  value='{{bicisAncladas}}'
+                  max='{{capacidad}}'
+                  aria-label='Ocupación {{bicisAncladas}} de {{capacidad}}'
+                >
+                </progress>
+              {{/if}}
+            </div>
+
+            <footer class='card-actions mt-1'>
+
+              {{#if subscribed}}
+                <span class='badge badge-primary badge-outline'>
+                  Inscrito
+                </span>
+              {{else}}
+                <span class='text-sm opacity-70'>
+                  No inscrito
+                </span>
+              {{/if}}
+
+            </footer>
+
+          </article>
+        </li>
+
+      {{/each}}
+
+    </ul>
+
+    {{#unless stations.length}}
+      <p class='py-10 text-center opacity-70'>
+        No hay estaciones disponibles.
+      </p>
+    {{/unless}}
+
+    <p id='no-results' class='hidden py-10 text-center opacity-70' role='status'>
+      No hay estaciones que coincidan con la búsqueda.
+    </p>
+
+  {{/if}}
+
+</section>
+
+<script src='/js/stations.js' defer></script>
