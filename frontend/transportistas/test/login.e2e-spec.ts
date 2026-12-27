@@ -7,8 +7,10 @@ import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { DataService } from '../src/data/data.service';
 import { Transportista } from '../src/data/models';
+import { CicloHubService } from '../src/ciclohub/ciclohub.service';
+import { right } from '../src/common/either';
 
-describe('Inicio de sesión de transportistas', () => {
+describe('SCRUM-189 - Inicio de sesión de transportistas', () => {
   let app: NestExpressApplication;
   let transportista: Transportista;
 
@@ -33,7 +35,10 @@ describe('Inicio de sesión de transportistas', () => {
       .useValue({
         findTransportistaByEmail: (email: string) =>
           Promise.resolve(email === transportista.email ? transportista : null),
+        inscripciones: () => Promise.resolve(right([])),
       })
+      .overrideProvider(CicloHubService)
+      .useValue({ getStations: () => Promise.resolve(right([])) })
       .compile();
 
     app = modulo.createNestApplication<NestExpressApplication>();
