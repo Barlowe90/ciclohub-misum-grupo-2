@@ -26,7 +26,7 @@ paths:
 
         El plan Básico admite hasta 10 estaciones de exactamente 10 puntos de
         anclaje. Las estaciones dadas de baja no cuentan. El plan Premium no
-        tiene esos límites.
+        tiene esos límites, pero la capacidad máxima de una estación es de 1000.
 
         Requiere autenticación mediante JWT y rol GESTOR.
 
@@ -52,6 +52,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EstacionCreada'
+              example:
+                id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                gestorId: 550e8400-e29b-41d4-a716-446655440000
+                direccion: Gran Vía 1, Murcia
+                lat: 37.9834
+                lon: -1.1299
+                capacidad: 10
+                estado: OPERATIVA
 
         '400':
           description: Datos inválidos o capacidad no permitida por el plan
@@ -117,6 +125,7 @@ components:
           minLength: 1
           maxLength: 255
           pattern: '\S'
+          description: No admite caracteres de control, como saltos de línea o tabuladores.
         lat:
           type: number
           minimum: -90
