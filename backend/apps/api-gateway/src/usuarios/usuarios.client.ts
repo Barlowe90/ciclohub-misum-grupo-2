@@ -4,6 +4,8 @@ type RutaUsuarios =
   | '/administradores/login'
   | '/clientes/registro'
   | '/clientes/login'
+  | `/clientes?${string}`
+  | `/clientes/${string}`
   | '/gestores'
   | '/gestores/activar'
   | '/codigos-activacion';

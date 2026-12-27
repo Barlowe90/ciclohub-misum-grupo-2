@@ -1,5 +1,15 @@
-import { Body, Controller, Headers, Post, Res, Get } from '@nestjs/common';
-import type { Response } from 'express';
+import {
+  Body,
+  Controller,
+  Headers,
+  Post,
+  Res,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Req,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { UsuariosClient } from './usuarios.client';
 
 @Controller()
@@ -34,6 +44,33 @@ export class UsuariosController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<unknown> {
     const resultado = await this.usuariosClient.post('/clientes/login', body);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
+
+  /** Reenvía los parámetros de búsqueda tal cual: los valida el microservicio. */
+  @Get('clientes')
+  async listarClientes(
+    @Req() request: Request,
+    @Headers('authorization') authorization: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const [, parametros = ''] = request.url.split(/\?(.*)/s);
+    const resultado = await this.usuariosClient.get(`/clientes?${parametros}`, authorization);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
+
+  /** El id se valida aquí porque forma parte de la ruta que se reenvía. */
+  @Get('clientes/:id')
+  async consultarCliente(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('authorization') authorization: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.usuariosClient.get(`/clientes/${id}`, authorization);
 
     response.status(resultado.status);
     return resultado.body;
