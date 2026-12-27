@@ -2,8 +2,10 @@
 @use "variables" as *;
 @use "mixins" as *;
 
-html {
-  scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 .skip-link {
@@ -38,16 +40,18 @@ html {
   }
 }
 
-.mobile-menu {
-  animation: slide-down 180ms ease-out;
+@media(prefers-reduced-motion: no-preference){ 
+  .mobile-menu {
+    animation: slide-down 180ms ease-out;
 
-  .menu a,
-  .menu button {
-    color: theme(--pc);
+    .menu a,
+    .menu button {
+      color: theme(--pc);
 
-    &:hover,
-    &.active {
-      background: theme(--pc, 0.15);
+      &:hover,
+      &.active {
+        background: theme(--pc, 0.15);
+      }
     }
   }
 }
@@ -77,4 +81,17 @@ html {
   .theme-icon-dark {
     display: none;
   }
+}
+
+.station-card {
+  border: 1px solid theme(--bc, 0.08);
+  @include lift-on-hover;
+}
+
+.station-card[hidden] {
+  display: none;
+}
+
+.station-card .badge-success {
+  @include status-dot(currentColor);
 }
