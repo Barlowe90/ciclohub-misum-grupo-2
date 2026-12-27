@@ -6,6 +6,13 @@
       "email": "adri@ciclohub.com",
       "password": "$2b$04$0q1tB1xXGyxwN40Yt39Fr.o5VRPFbhBg2XTAgs5TmUuCLHAOE3/0G",
       "createdAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "nombre": "barlowe a",
+      "email": "barlowe@ciclohub.com",
+      "password": "$2b$10$duD60Erwg4hUUOpfJhURfuvKFlPr6PjdC1qfO0PYui0KJv5qnL63W",
+      "createdAt": "2026-12-27T11:23:06.430Z",
+      "id": "J8kFHsdhdik"
     }
   ],
   "inscripciones": [
@@ -15,5 +22,6 @@
       "stationId": "1",
       "createdAt": "2026-12-27T10:00:00.000Z"
     }
-  ]
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
 }
