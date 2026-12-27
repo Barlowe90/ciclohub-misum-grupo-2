@@ -63,4 +63,25 @@ describe('DataService', () => {
 
     await expect(service.findTransportistaByEmail('ana@ejemplo.com')).rejects.toBe(error);
   });
+
+  it('consulta las inscripciones de un transportista', async () => {
+    const inscripciones = [
+      {
+        id: 'i-1',
+        transportistaId: 't-1',
+        stationId: '1',
+        createdAt: '2026-12-27T10:00:00.000Z',
+      },
+    ];
+
+    get.mockResolvedValue({ data: inscripciones });
+
+    await expect(service.inscripciones('t-1')).resolves.toEqual(inscripciones);
+
+    expect(get).toHaveBeenCalledWith('/inscripciones', {
+      params: {
+        _where: '{"transportistaId":{"eq":"t-1"}}',
+      },
+    });
+  });
 });

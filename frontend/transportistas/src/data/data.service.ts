@@ -1,7 +1,7 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import axios, { AxiosInstance } from 'axios';
 import { config } from '../config';
-import { Collection, Transportista } from './models';
+import { Collection, Transportista, Inscripcion } from './models';
 
 type Filter = Record<string, string>;
 
@@ -56,5 +56,11 @@ export class DataService {
 
   createTransportista(data: Omit<Transportista, 'id'>): Promise<Transportista> {
     return this.create<Transportista>('transportistas', data);
+  }
+
+  inscripciones(transportistaId: string): Promise<Inscripcion[]> {
+    return this.find<Inscripcion>('inscripciones', {
+      transportistaId,
+    });
   }
 }
