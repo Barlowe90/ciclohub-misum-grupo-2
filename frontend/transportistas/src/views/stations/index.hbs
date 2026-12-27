@@ -1,0 +1,27 @@
+<section>
+  <h1>Estaciones</h1>
+
+  {{#if error}}
+    <p role='alert'>{{error}}</p>
+  {{else}}
+    <p>Estaciones inscritas: {{subscribedCount}}</p>
+
+    <ul>
+      {{#each stations}}
+        <li>
+          {{nombre}}
+          —
+          {{direccion}}
+
+          {{#if subscribed}}
+            (Inscrito)
+          {{else}}
+            (No inscrito)
+          {{/if}}
+        </li>
+      {{else}}
+        <li>No hay estaciones disponibles.</li>
+      {{/each}}
+    </ul>
+  {{/if}}
+</section>
