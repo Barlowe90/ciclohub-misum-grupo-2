@@ -76,12 +76,50 @@ describe('DataService', () => {
 
     get.mockResolvedValue({ data: inscripciones });
 
-    await expect(service.inscripciones('t-1')).resolves.toEqual(inscripciones);
+    const resultado = await service.inscripciones('t-1');
+
+    expect(resultado.isRight()).toBe(true);
+    expect(resultado.value).toEqual(inscripciones);
 
     expect(get).toHaveBeenCalledWith('/inscripciones', {
       params: {
         _where: '{"transportistaId":{"eq":"t-1"}}',
       },
+    });
+  });
+
+  it('devuelve una lista vacía si el transportista no tiene inscripciones', async () => {
+    get.mockResolvedValue({ data: [] });
+
+    const resultado = await service.inscripciones('t-1');
+
+    expect(resultado.isRight()).toBe(true);
+    expect(resultado.value).toEqual([]);
+  });
+
+  it('devuelve un error cuando json-server no está disponible', async () => {
+    get.mockRejectedValue(new AxiosError('connect ECONNREFUSED'));
+
+    const resultado = await service.inscripciones('t-1');
+
+    expect(resultado.isLeft()).toBe(true);
+    expect(resultado.value).toEqual({
+      tipo: 'SERVIDOR_DATOS_NO_DISPONIBLE',
+      mensaje: 'No se puede conectar con el servidor de datos.',
+    });
+  });
+
+  it('devuelve un error cuando falla la consulta de inscripciones', async () => {
+    const error = new AxiosError('Error 500');
+    error.response = { status: 500 } as AxiosResponse;
+    get.mockRejectedValue(error);
+
+    const resultado = await service.inscripciones('t-1');
+
+    expect(resultado.isLeft()).toBe(true);
+    expect(resultado.value).toEqual({
+      tipo: 'CONSULTA_INSCRIPCIONES_FALLIDA',
+      mensaje: 'No se han podido consultar las inscripciones.',
     });
   });
 });
