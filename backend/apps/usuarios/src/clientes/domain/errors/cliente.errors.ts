@@ -30,3 +30,16 @@ export class CodigoActivacionInvalidoError extends DomainError {
     super('El código de activación no es válido');
   }
 }
+
+/** Mismo error si es de otro gestor, para no revelar que existe. */
+export class ClienteNoEncontradoError extends DomainError {
+  constructor(clienteId: string) {
+    super(`El usuario ${clienteId} no existe`);
+  }
+}
+
+export class GestorNoActivoError extends DomainError {
+  constructor(gestorId: string) {
+    super(`El gestor ${gestorId} no está activo y no puede consultar usuarios`);
+  }
+}
