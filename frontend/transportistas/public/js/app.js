@@ -33,4 +33,30 @@
       submit.insertAdjacentHTML("afterbegin", '<span class="loading loading-spinner loading-xs"></span>');
     }
   });
+  
+  // Peticiones a la aplicacion para devolver el JSON o lanzar un Error con el mensaje.
+  window.api = async (url, options = {}) => {
+    let response;
+    try {
+      response = await fetch(url, { ...options, headers: { Accept: "application/json" } });
+    } catch {
+      throw new Error("No se puede conectar con el servidor.");
+    }
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.message || "No se ha podido completar la operación.");
+    return body;
+  };
+
+  // Aviso temporal en la esquina inferior.
+  window.toast = (message, type = "success") => {
+    const toast = document.createElement("div");
+    toast.className = "toast z-50";
+    const alert = document.createElement("div");
+    alert.className = type === "error" ? "alert alert-error" : "alert alert-success";
+    alert.setAttribute("role", type === "error" ? "alert" : "status");
+    alert.textContent = message;
+    toast.append(alert);
+    document.body.append(toast);
+    setTimeout(() => toast.remove(), 4000);
+  };
 })();

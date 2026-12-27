@@ -34,3 +34,8 @@ GET {{cicloHubUrl}}/stations
 ### CP-07: Consultar estaciones con la API de CicloHub detenida (503)
 GET {{baseUrl}}/estaciones
 Cookie: {{cookie}}
+
+### CP-08: Inscribirse en una estación (201, al repetirla: 409)
+POST {{baseUrl}}/estaciones/2/inscripcion
+Accept: application/json
+Cookie: {{cookie}}

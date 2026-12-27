@@ -39,6 +39,7 @@
     button.dataset.action = subscribed ? 'unsubscribe' : 'subscribe';
     button.textContent = subscribed ? 'Desinscribirse' : 'Inscribirse';
     button.className = subscribed ? 'btn btn-outline btn-sm' : 'btn btn-primary btn-sm';
+    button.classList.toggle('hidden', subscribed); 
     counter.textContent = list.querySelectorAll('[data-subscribed="true"]').length;
   }
 
