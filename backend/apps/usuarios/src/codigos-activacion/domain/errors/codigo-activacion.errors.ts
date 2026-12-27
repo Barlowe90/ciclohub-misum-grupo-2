@@ -20,12 +20,18 @@ export class GestorNoEncontradoError extends DomainError {
 
 export class GestorNoActivoError extends DomainError {
   constructor(gestorId: string) {
-    super(`El gestor ${gestorId} no está activo y no puede generar códigos de activación`);
+    super(`El gestor ${gestorId} no está activo y no puede gestionar códigos de activación`);
   }
 }
 
 export class CodigoNoUnicoError extends DomainError {
   constructor() {
     super('No se ha podido generar un código de activación único');
+  }
+}
+
+export class EnvioCodigoFallidoError extends DomainError {
+  constructor() {
+    super('No se ha podido enviar el código de activación por correo');
   }
 }
