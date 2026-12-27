@@ -21,6 +21,7 @@ export class DataService {
     timeout: 4000,
   });
 
+  /** Lanza una excepción si falla. Solo para registro y login, que aún no usan Either. */
   private async request<T>(fn: () => Promise<{ data: T }>): Promise<T> {
     try {
       const { data } = await fn();
@@ -65,12 +66,15 @@ export class DataService {
     return this.create<Transportista>('transportistas', data);
   }
 
-  async inscripciones(transportistaId: string): Promise<Either<DataError, Inscripcion[]>> {
-    try {
-      const { data } = await this.http.get<Inscripcion[]>('/inscripciones', {
-        params: this.buildParams({ transportistaId }),
-      });
+  // --- Inscripciones --------------------------------------------------------
 
+  /** Devuelve los datos, o `fallo` si json-server responde con un error. */
+  private async intentar<T>(
+    fn: () => Promise<{ data: T }>,
+    fallo: DataError,
+  ): Promise<Either<DataError, T>> {
+    try {
+      const { data } = await fn();
       return right(data);
     } catch (error: unknown) {
       if (axios.isAxiosError(error) && !error.response) {
@@ -79,11 +83,27 @@ export class DataService {
           mensaje: 'No se puede conectar con el servidor de datos.',
         });
       }
+      return left(fallo);
+    }
+  }
 
-      return left({
+  inscripciones(transportistaId: string): Promise<Either<DataError, Inscripcion[]>> {
+    return this.intentar(
+      () =>
+        this.http.get<Inscripcion[]>('/inscripciones', {
+          params: this.buildParams({ transportistaId }),
+        }),
+      {
         tipo: 'CONSULTA_INSCRIPCIONES_FALLIDA',
         mensaje: 'No se han podido consultar las inscripciones.',
-      });
-    }
+      },
+    );
+  }
+
+  crearInscripcion(data: Omit<Inscripcion, 'id'>): Promise<Either<DataError, Inscripcion>> {
+    return this.intentar(() => this.http.post<Inscripcion>('/inscripciones', data), {
+      tipo: 'GUARDADO_INSCRIPCION_FALLIDO',
+      mensaje: 'No se ha podido guardar la inscripción.',
+    });
   }
 }

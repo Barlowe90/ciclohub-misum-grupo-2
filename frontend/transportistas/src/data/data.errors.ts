@@ -6,4 +6,8 @@ export type DataError =
   | {
       tipo: 'CONSULTA_INSCRIPCIONES_FALLIDA';
       mensaje: string;
+    }
+  | {
+      tipo: 'GUARDADO_INSCRIPCION_FALLIDO';
+      mensaje: string;
     };

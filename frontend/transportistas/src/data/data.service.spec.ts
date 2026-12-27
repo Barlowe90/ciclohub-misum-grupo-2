@@ -122,4 +122,32 @@ describe('DataService', () => {
       mensaje: 'No se han podido consultar las inscripciones.',
     });
   });
+
+  describe('crearInscripcion', () => {
+    const nueva = { transportistaId: 't-1', stationId: '1', createdAt: '2026-12-27T10:00:00.000Z' };
+
+    it('guarda la inscripción y la devuelve con su id', async () => {
+      post.mockResolvedValue({ data: { ...nueva, id: 'i-1' } });
+
+      const resultado = await service.crearInscripcion(nueva);
+
+      expect(resultado.isRight()).toBe(true);
+      expect(resultado.value).toEqual({ ...nueva, id: 'i-1' });
+      expect(post).toHaveBeenCalledWith('/inscripciones', nueva);
+    });
+
+    it('devuelve un error si json-server no la puede guardar', async () => {
+      const error = new AxiosError('Error 500');
+      error.response = { status: 500 } as AxiosResponse;
+      post.mockRejectedValue(error);
+
+      const resultado = await service.crearInscripcion(nueva);
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toEqual({
+        tipo: 'GUARDADO_INSCRIPCION_FALLIDO',
+        mensaje: 'No se ha podido guardar la inscripción.',
+      });
+    });
+  });
 });
