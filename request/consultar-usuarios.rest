@@ -1,0 +1,33 @@
+# SCRUM-20: Listar, buscar y consultar los usuarios de un gestor.
+# Crear anteriormente un gestor activo (activar-gestor.rest) y registrar algún usuario (crear-cuenta.rest)
+
+@baseUrl = http://localhost:8080/api
+@tokenGestor = pega-aqui-el-token
+@usuarioId = pega-aqui-el-id-del-usuario
+
+### SCRUM-20 - Listar los usuarios del gestor (200)
+GET {{baseUrl}}/clientes
+Authorization: Bearer {{tokenGestor}}
+
+### SCRUM-20 - Buscar por nombre, apellidos, email o teléfono (200)
+GET {{baseUrl}}/clientes?busqueda=ana
+Authorization: Bearer {{tokenGestor}}
+
+### SCRUM-20 - Búsqueda sin coincidencias: lista vacía (200)
+GET {{baseUrl}}/clientes?busqueda=no-existe
+Authorization: Bearer {{tokenGestor}}
+
+### SCRUM-20 - Consultar un usuario (200)
+GET {{baseUrl}}/clientes/{{usuarioId}}
+Authorization: Bearer {{tokenGestor}}
+
+### SCRUM-20 - Usuario inexistente o de otro gestor (404)
+GET {{baseUrl}}/clientes/00000000-0000-4000-8000-000000000000
+Authorization: Bearer {{tokenGestor}}
+
+### SCRUM-20 - Identificador no válido (400)
+GET {{baseUrl}}/clientes/123
+Authorization: Bearer {{tokenGestor}}
+
+### SCRUM-20 - Sin autenticación (401)
+GET {{baseUrl}}/clientes

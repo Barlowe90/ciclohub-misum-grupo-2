@@ -1,0 +1,357 @@
+openapi: 3.0.3
+
+info:
+  title: CicloHub - API de usuarios
+  version: 1.0.0
+  description: API para que los usuarios creen su cuenta y los gestores consulten a sus usuarios.
+
+servers:
+  - url: http://localhost:8080/api
+    description: Entorno local
+
+tags:
+  - name: Usuarios
+    description: Registro y consulta de los usuarios de un gestor
+
+paths:
+  /clientes/registro:
+    post:
+      tags:
+        - Usuarios
+      summary: Crear una cuenta de usuario
+      operationId: registrarCliente
+      description: |
+        Crea la cuenta en estado `ACTIVO`, la asocia al gestor que generó el
+        código de activación y consume el código.
+
+        El `email` debe ser el mismo al que se envió el código con
+        `POST /codigos-activacion`. Si algún dato no es válido, el código no se
+        consume y se puede volver a intentar.
+
+        No requiere autenticación: el usuario se identifica con su código.
+
+        Historia de usuario: SCRUM-22.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrarClienteRequest'
+            example:
+              codigo: 7K2M-QX9D-4HRT
+              nombre: Ana
+              apellidos: García López
+              email: ana@example.com
+              password: contrasena-segura
+              telefono: '+34600111222'
+              fechaNacimiento: '2000-05-01'
+              idioma: ES
+      responses:
+        '201':
+          description: Cuenta creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClienteRegistrado'
+              example:
+                id: 3f2b8c1e-6a4d-4f7b-9c25-1d8e7a6b5c40
+                gestorId: 550e8400-e29b-41d4-a716-446655440000
+                email: ana@example.com
+        '400':
+          description: |
+            Datos de entrada inválidos o código de activación no válido. El
+            mensaje es el mismo si el código no existe, ya se ha usado, ha
+            caducado, está anulado o se envió a otro email.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                statusCode: 400
+                message: El código de activación no es válido
+                error: Bad Request
+        '409':
+          description: Ya existe una cuenta con ese email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /clientes:
+    get:
+      tags:
+        - Usuarios
+      summary: Listar y buscar usuarios
+      operationId: listarClientes
+      description: |
+        Devuelve los usuarios del gestor autenticado, ordenados por apellidos y
+        nombre. Nunca incluye usuarios de otros gestores.
+
+        Requiere autenticación mediante JWT y rol GESTOR. El gestor se obtiene del token.
+
+        Historia de usuario: SCRUM-20.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: busqueda
+          in: query
+          required: false
+          description: |
+            Texto contenido en el nombre y apellidos, el email o el teléfono. No
+            distingue mayúsculas de minúsculas, pero sí las tildes. Si se omite o
+            está vacío, se devuelven todos los usuarios del gestor.
+          schema:
+            type: string
+            maxLength: 150
+          example: garcía
+      responses:
+        '200':
+          description: Usuarios encontrados. Lista vacía si no hay coincidencias.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Cliente'
+        '400':
+          description: Parámetros de búsqueda no válidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
+        '404':
+          description: El gestor no existe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          $ref: '#/components/responses/GestorNoActivo'
+
+  /clientes/{id}:
+    get:
+      tags:
+        - Usuarios
+      summary: Consultar un usuario
+      operationId: consultarCliente
+      description: |
+        Devuelve la información y el estado de un usuario del gestor autenticado.
+
+        Requiere autenticación mediante JWT y rol GESTOR. El gestor se obtiene del token.
+
+        Historia de usuario: SCRUM-20.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: 3f2b8c1e-6a4d-4f7b-9c25-1d8e7a6b5c40
+      responses:
+        '200':
+          description: Información del usuario
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cliente'
+        '400':
+          description: El identificador no es un UUID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermisos'
+        '404':
+          description: |
+            El usuario no existe o pertenece a otro gestor (misma respuesta en
+            los dos casos), o no existe el gestor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          $ref: '#/components/responses/GestorNoActivo'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    NoAutenticado:
+      description: Token ausente, inválido o caducado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    SinPermisos:
+      description: El usuario no es gestor o su token no está asociado a ninguno
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    GestorNoActivo:
+      description: El gestor no está activo
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    RegistrarClienteRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - codigo
+        - nombre
+        - apellidos
+        - email
+        - password
+        - telefono
+        - fechaNacimiento
+      properties:
+        codigo:
+          type: string
+          maxLength: 20
+          pattern: '\S'
+          description: Código de activación recibido por correo. Solo se puede usar una vez.
+        nombre:
+          type: string
+          maxLength: 100
+          pattern: '\S'
+        apellidos:
+          type: string
+          maxLength: 150
+          pattern: '\S'
+        email:
+          type: string
+          format: email
+          maxLength: 150
+          description: El mismo al que se envió el código. Se guarda en minúsculas.
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 100
+        telefono:
+          type: string
+          description: Formato E.164, con prefijo internacional.
+        fechaNacimiento:
+          type: string
+          format: date
+          description: No puede ser posterior a la fecha actual.
+        idioma:
+          allOf:
+            - $ref: '#/components/schemas/Idioma'
+          default: ES
+
+    ClienteRegistrado:
+      type: object
+      required:
+        - id
+        - gestorId
+        - email
+      properties:
+        id:
+          type: string
+          format: uuid
+        gestorId:
+          type: string
+          format: uuid
+          description: Gestor que generó el código de activación.
+        email:
+          type: string
+          format: email
+
+    Cliente:
+      type: object
+      description: No incluye la contraseña.
+      required:
+        - id
+        - nombre
+        - apellidos
+        - email
+        - telefono
+        - fechaNacimiento
+        - idioma
+        - estado
+        - fechaAlta
+        - fechaBaja
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        apellidos:
+          type: string
+        email:
+          type: string
+          format: email
+        telefono:
+          type: string
+        fechaNacimiento:
+          type: string
+          format: date
+        idioma:
+          $ref: '#/components/schemas/Idioma'
+        estado:
+          type: string
+          enum:
+            - ACTIVO
+            - BAJA
+            - ANONIMIZADO
+        fechaAlta:
+          type: string
+          format: date-time
+        fechaBaja:
+          type: string
+          format: date-time
+          nullable: true
+      example:
+        id: 3f2b8c1e-6a4d-4f7b-9c25-1d8e7a6b5c40
+        nombre: Ana
+        apellidos: García López
+        email: ana@example.com
+        telefono: '+34600111222'
+        fechaNacimiento: '2000-05-01'
+        idioma: ES
+        estado: ACTIVO
+        fechaAlta: '2026-12-27T10:00:00.000Z'
+        fechaBaja: null
+
+    Idioma:
+      type: string
+      enum:
+        - ES
+        - EN
+
+    ErrorResponse:
+      type: object
+      required:
+        - statusCode
+        - message
+      properties:
+        statusCode:
+          type: integer
+        message:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+        error:
+          type: string
