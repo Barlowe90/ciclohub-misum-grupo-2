@@ -8,4 +8,11 @@ export interface Transportista {
   createdAt: string;
 }
 
-export type Collection = 'transportistas';
+export interface Inscripcion {
+  id: string;
+  transportistaId: string;
+  stationId: string;
+  createdAt: string;
+}
+
+export type Collection = 'transportistas' | 'inscripciones';
