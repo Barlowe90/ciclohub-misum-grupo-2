@@ -169,5 +169,58 @@ describe('CicloHub mapper', () => {
         });
       },
     );
+
+    it.each([[' '], [''], [null], [false], [true], [[]]])(
+      'rechaza un valor no numérico o vacío en bicis disponibles: %p',
+      (valor) => {
+        const resultado = toStation({
+          ...estacion,
+          bicisDisponibles: valor,
+        });
+
+        expect(resultado.isLeft()).toBe(true);
+        expect(resultado.value).toEqual({
+          tipo: 'RESPUESTA_CICLOHUB_INVALIDA',
+          mensaje: 'La información recibida de la estación no es válida.',
+        });
+      },
+    );
+
+    it.each(['huecos', 'slots', 'numPuestos'])(
+      'acepta el campo alternativo de capacidad %s',
+      (campo) => {
+        const resultado = toStation({
+          id: '1',
+          nombre: 'Plaza Circular',
+          [campo]: 10,
+          bicicletasDisponibles: 3,
+          bicicletasAncladas: 4,
+          ubicacion: 'Murcia',
+        });
+
+        expect(resultado.isRight()).toBe(true);
+        expect(resultado.value).toMatchObject({
+          capacidad: 10,
+          bicisDisponibles: 3,
+          bicisAncladas: 4,
+          huecosLibres: 6,
+          direccion: 'Murcia',
+          disponibilidad: 'DISPONIBLE',
+        });
+      },
+    );
+
+    it('rechaza freeSlots cuando supera la capacidad', () => {
+      const resultado = toStation({
+        ...estacion,
+        freeSlots: 11,
+      });
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toEqual({
+        tipo: 'RESPUESTA_CICLOHUB_INVALIDA',
+        mensaje: 'El número de huecos de la estación no es válido.',
+      });
+    });
   });
 });
