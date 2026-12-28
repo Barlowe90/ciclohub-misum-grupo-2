@@ -2,6 +2,7 @@ import { PlanSuscripcion } from '../enums/plan-suscripcion';
 import {
   CapacidadNoPermitidaError,
   GestorNoActivoError,
+  LimiteBicicletasSuperadoError,
   LimiteEstacionesSuperadoError,
 } from '../errors/gestor-flota.errors';
 import { GestorFlota } from './gestor-flota';
@@ -48,4 +49,49 @@ describe('GestorFlota', () => {
       expect(resultado.value).toEqual(new GestorNoActivoError('gestor-1'));
     },
   );
+
+  describe('comprobarAltaBicicleta', () => {
+    describe('plan Básico', () => {
+      it.each([0, 98, 99])('permite el alta si tiene %d bicicletas', (actuales) => {
+        const gestor = gestorCon(PlanSuscripcion.BASICO);
+
+        const resultado = gestor.comprobarAltaBicicleta(actuales);
+
+        expect(resultado.isRight()).toBe(true);
+      });
+
+      it.each([100, 101])('rechaza el alta si tiene %d bicicletas', (actuales) => {
+        const gestor = gestorCon(PlanSuscripcion.BASICO);
+
+        const resultado = gestor.comprobarAltaBicicleta(actuales);
+
+        expect(resultado.isLeft()).toBe(true);
+        expect(resultado.value).toBeInstanceOf(LimiteBicicletasSuperadoError);
+      });
+    });
+
+    describe('plan Premium', () => {
+      it.each([99, 100, 101, 1000])('permite el alta si tiene %d bicicletas', (actuales) => {
+        const gestor = gestorCon(PlanSuscripcion.PREMIUM);
+
+        const resultado = gestor.comprobarAltaBicicleta(actuales);
+
+        expect(resultado.isRight()).toBe(true);
+      });
+    });
+
+    describe('gestor inactivo', () => {
+      it.each([PlanSuscripcion.BASICO, PlanSuscripcion.PREMIUM])(
+        'rechaza el alta de un gestor inactivo con plan %s',
+        (plan) => {
+          const gestor = gestorCon(plan, false);
+
+          const resultado = gestor.comprobarAltaBicicleta(0);
+
+          expect(resultado.isLeft()).toBe(true);
+          expect(resultado.value).toBeInstanceOf(GestorNoActivoError);
+        },
+      );
+    });
+  });
 });
