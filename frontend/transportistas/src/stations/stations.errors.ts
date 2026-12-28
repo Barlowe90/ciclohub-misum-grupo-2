@@ -3,7 +3,7 @@ import { CicloHubError } from '../ciclohub/ciclohub.errors';
 import { HttpStatus } from '@nestjs/common';
 
 export type SubscriptionError = {
-  tipo: 'ESTACION_NO_ENCONTRADA' | 'YA_INSCRITO';
+  tipo: 'ESTACION_NO_ENCONTRADA' | 'YA_INSCRITO' | 'NO_INSCRITO';
   mensaje: string;
 };
 
@@ -20,4 +20,5 @@ export const HTTP_STATUS: Record<StationsError['tipo'], HttpStatus> = {
   RESPUESTA_CICLOHUB_INVALIDA: HttpStatus.BAD_GATEWAY,
   ESTACION_NO_ENCONTRADA: HttpStatus.NOT_FOUND,
   YA_INSCRITO: HttpStatus.CONFLICT,
+  NO_INSCRITO: HttpStatus.NOT_FOUND,
 };
