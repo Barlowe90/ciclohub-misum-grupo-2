@@ -1,0 +1,78 @@
+# Hasta que haya login de gestores y Kafka, la preparación es manual.
+#
+# 1. Registrar en flota la copia de un gestor Básico y otro Premium:
+#    docker compose exec postgres-flota psql -U ciclohub -d ciclohub_flota -c "INSERT INTO gestores_flota (id, plan, activo) VALUES ('550e8400-e29b-41d4-a716-446655440000', 'BASICO', true), ('550e8400-e29b-41d4-a716-446655440001', 'PREMIUM', true)"
+#
+# 2. Generar un token de una hora para cada gestor, cambiando el gestorId:
+#    docker compose exec flota node -p "new (require('@nestjs/jwt').JwtService)({ secret: process.env.JWT_SECRET }).sign({ sub: 'prueba', rol: 'GESTOR', gestorId: '550e8400-e29b-41d4-a716-446655440000' }, { expiresIn: '1h' })"
+@baseUrl = http://localhost:8080/api
+@tokenBasico = token-del-gestor-basico
+@tokenPremium = token-del-gestor-premium
+
+### SCRUM-14 - Alta válida con plan Básico (201; la undécima devuelve 409)
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+Authorization: Bearer {{tokenBasico}}
+
+{
+  "direccion": "Gran Vía 1, Murcia",
+  "lat": 37.9834,
+  "lon": -1.1299,
+  "capacidad": 10
+}
+
+### SCRUM-14 - Plan Básico con capacidad distinta de diez (400)
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+Authorization: Bearer {{tokenBasico}}
+
+{
+  "direccion": "Gran Vía 1, Murcia",
+  "lat": 37.9834,
+  "lon": -1.1299,
+  "capacidad": 15
+}
+
+### SCRUM-14 - Alta con plan Premium, sin límites del plan (201)
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+Authorization: Bearer {{tokenPremium}}
+
+{
+  "direccion": "Plaza del Ayuntamiento 1, Cartagena",
+  "lat": 37.5996,
+  "lon": -0.9869,
+  "capacidad": 25
+}
+
+### SCRUM-14 - Coordenadas inválidas (400)
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+Authorization: Bearer {{tokenPremium}}
+
+{
+  "direccion": "Gran Vía 1, Murcia",
+  "lat": 91,
+  "lon": -1.1299,
+  "capacidad": 10
+}
+
+### SCRUM-14 - Faltan campos obligatorios (400)
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+Authorization: Bearer {{tokenPremium}}
+
+{
+  "direccion": "Gran Vía 1, Murcia"
+}
+
+### SCRUM-14 - Sin autenticación (401)
+POST {{baseUrl}}/estaciones
+Content-Type: application/json
+
+{
+  "direccion": "Gran Vía 1, Murcia",
+  "lat": 37.9834,
+  "lon": -1.1299,
+  "capacidad": 10
+}
