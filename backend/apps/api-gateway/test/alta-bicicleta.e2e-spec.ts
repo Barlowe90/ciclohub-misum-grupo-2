@@ -494,4 +494,260 @@ describe('SCRUM-15: alta de bicicletas a través de API Gateway', () => {
       });
     });
   });
+
+  describe('seguridad: autenticación JWT', () => {
+    const payload = (gestorId: string) => ({
+      sub: randomUUID(),
+      rol: 'GESTOR',
+      gestorId,
+    });
+
+    const casos: {
+      caso: string;
+      generar: (gestorId: string) => string | undefined;
+    }[] = [
+      {
+        caso: 'sin token',
+        generar: () => undefined,
+      },
+      {
+        caso: 'token malformado',
+        generar: () => 'token-invalido',
+      },
+      {
+        caso: 'token caducado',
+        generar: (gestorId) =>
+          jwt.sign(payload(gestorId), {
+            expiresIn: -10,
+          }),
+      },
+      {
+        caso: 'token firmado con otro secreto',
+        generar: (gestorId) =>
+          jwt.sign(payload(gestorId), {
+            secret: 'secreto-incorrecto',
+          }),
+      },
+      {
+        caso: 'token sin expiración',
+        generar: (gestorId) =>
+          new JwtService({
+            secret: process.env.JWT_SECRET,
+          }).sign(payload(gestorId)),
+      },
+      {
+        caso: 'algoritmo de firma no admitido',
+        generar: (gestorId) =>
+          jwt.sign(payload(gestorId), {
+            algorithm: 'HS384',
+          }),
+      },
+      {
+        caso: 'token sin identidad válida',
+        generar: (gestorId) =>
+          jwt.sign({
+            ...payload(gestorId),
+            sub: '',
+          }),
+      },
+      {
+        caso: 'token con rol inexistente',
+        generar: (gestorId) =>
+          jwt.sign({
+            ...payload(gestorId),
+            rol: 'ROL_INEXISTENTE',
+          }),
+      },
+    ];
+
+    it.each(casos)('401: rechaza la solicitud con $caso', async ({ generar }) => {
+      const gestorId = await crearGestor();
+      const estacionId = await crearEstacion(gestorId);
+
+      const antes = await estadoPersistido();
+
+      const respuesta = await alta(generar(gestorId), datosBicicleta(estacionId)).expect(401);
+
+      expect(respuesta.body).toMatchObject({
+        statusCode: 401,
+        error: 'Unauthorized',
+      });
+
+      expect(await estadoPersistido()).toEqual(antes);
+    });
+  });
+
+  describe('seguridad: autorización y permisos', () => {
+    it.each(['ADMIN', 'CLIENTE'])('403: rechaza un usuario autenticado con rol %s', async (rol) => {
+      const gestorId = await crearGestor();
+      const estacionId = await crearEstacion(gestorId);
+
+      const antes = await estadoPersistido();
+
+      const respuesta = await alta(tokenDe(gestorId, rol), datosBicicleta(estacionId)).expect(403);
+
+      expect(respuesta.body).toMatchObject({
+        statusCode: 403,
+        error: 'Forbidden',
+      });
+
+      expect(await estadoPersistido()).toEqual(antes);
+    });
+
+    it.each([undefined, 'gestor-invalido'])(
+      '403: rechaza un token sin asociación válida a un gestor: %p',
+      async (identificador) => {
+        const gestorId = await crearGestor();
+        const estacionId = await crearEstacion(gestorId);
+
+        const antes = await estadoPersistido();
+
+        const respuesta = await alta(tokenDe(identificador), datosBicicleta(estacionId)).expect(
+          403,
+        );
+
+        expect(respuesta.body).toMatchObject({
+          statusCode: 403,
+          message: 'El token no está asociado a ningún gestor',
+        });
+
+        expect(await estadoPersistido()).toEqual(antes);
+      },
+    );
+
+    it('404: rechaza un token correspondiente a un gestor inexistente', async () => {
+      const gestorId = await crearGestor();
+      const estacionId = await crearEstacion(gestorId);
+
+      const antes = await estadoPersistido();
+
+      const respuesta = await alta(tokenDe(randomUUID()), datosBicicleta(estacionId)).expect(404);
+
+      expect(respuesta.body).toMatchObject({
+        statusCode: 404,
+        message: 'Gestor no encontrado',
+      });
+
+      expect(await estadoPersistido()).toEqual(antes);
+    });
+
+    it('409: impide registrar bicicletas después de desactivar al gestor', async () => {
+      const gestorId = await crearGestor();
+      const estacionId = await crearEstacion(gestorId);
+
+      // El gestor obtiene un token mientras está activo.
+      const token = tokenDe(gestorId);
+
+      // Posteriormente, el gestor deja de estar activo.
+      await dataSource.getRepository(GestorFlotaEntity).update({ id: gestorId }, { activo: false });
+
+      const antes = await estadoPersistido();
+
+      const respuesta = await alta(token, datosBicicleta(estacionId)).expect(409);
+
+      expect(respuesta.body).toMatchObject({
+        statusCode: 409,
+        message: 'El gestor no está activo',
+      });
+
+      expect(await estadoPersistido()).toEqual(antes);
+    });
+  });
+
+  describe('seguridad: manipulación de propiedades', () => {
+    it.each([
+      { campo: 'id', valor: randomUUID() },
+      { campo: 'estado', valor: EstadoBicicleta.ALQUILADA },
+      { campo: 'fechaAlta', valor: '2020-01-01T10:00:00Z' },
+      { campo: 'fechaBaja', valor: '2026-12-28T10:00:00Z' },
+      { campo: 'motivoBaja', valor: 'Retirada del servicio' },
+    ])('400: impide establecer el campo protegido $campo', async ({ campo, valor }) => {
+      const gestorId = await crearGestor();
+      const estacionId = await crearEstacion(gestorId);
+
+      const antes = await estadoPersistido();
+
+      const respuesta = await alta(tokenDe(gestorId), {
+        ...datosBicicleta(estacionId),
+        [campo]: valor,
+      }).expect(400);
+
+      const { message } = respuesta.body as {
+        message: string[];
+      };
+
+      expect(message).toEqual(expect.arrayContaining([expect.stringContaining(campo)]));
+
+      expect(await estadoPersistido()).toEqual(antes);
+    });
+
+    it('400: impide suplantar a otro gestor mediante el cuerpo de la petición', async () => {
+      const gestorA = await crearGestor();
+      const gestorB = await crearGestor();
+
+      const estacionB = await crearEstacion(gestorB);
+
+      const antes = await estadoPersistido();
+
+      const respuesta = await alta(tokenDe(gestorA), {
+        ...datosBicicleta(estacionB),
+        gestorId: gestorB,
+      }).expect(400);
+
+      expect(respuesta.body).toMatchObject({
+        statusCode: 400,
+      });
+
+      expect(await estadoPersistido()).toEqual(antes);
+    });
+  });
+
+  describe('seguridad: exposición de información', () => {
+    it('no permite distinguir una estación ajena de una inexistente', async () => {
+      const gestorA = await crearGestor();
+      const gestorB = await crearGestor();
+
+      const estacionB = await crearEstacion(gestorB);
+
+      const token = tokenDe(gestorA);
+      const antes = await estadoPersistido();
+
+      const ajena = await alta(token, datosBicicleta(estacionB)).expect(404);
+
+      const inexistente = await alta(token, datosBicicleta(randomUUID())).expect(404);
+
+      expect(ajena.body).toEqual(inexistente.body);
+
+      expect(await estadoPersistido()).toEqual(antes);
+    });
+
+    it('500: no expone detalles internos de un error de persistencia', async () => {
+      const gestorId = await crearGestor();
+      const estacionId = await crearEstacion(gestorId);
+
+      const antes = await estadoPersistido();
+
+      await dataSource.query(`
+      ALTER TABLE puntos_anclaje
+      ADD CONSTRAINT ccps_fallo_anclaje
+      CHECK (bicicleta_id IS NULL) NOT VALID
+    `);
+
+      try {
+        const respuesta = await alta(tokenDe(gestorId), datosBicicleta(estacionId)).expect(500);
+
+        expect(respuesta.body).toEqual({
+          statusCode: 500,
+          message: 'Internal server error',
+        });
+
+        expect(await estadoPersistido()).toEqual(antes);
+      } finally {
+        await dataSource.query(`
+        ALTER TABLE puntos_anclaje
+        DROP CONSTRAINT IF EXISTS ccps_fallo_anclaje
+      `);
+      }
+    });
+  });
 });
