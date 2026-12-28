@@ -17,4 +17,16 @@ export class FlotaController {
     response.status(resultado.status);
     return resultado.body;
   }
+
+  @Post('bicicletas')
+  async registrarBicicleta(
+    @Body() body: unknown,
+    @Headers('authorization') authorization: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.flotaClient.post('/bicicletas', body, authorization);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
 }
