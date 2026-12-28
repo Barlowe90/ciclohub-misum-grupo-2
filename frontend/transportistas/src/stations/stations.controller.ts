@@ -1,4 +1,14 @@
-import { Controller, Get, HttpStatus, Req, Res, UseGuards, Post, Param } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpStatus,
+  Req,
+  Res,
+  UseGuards,
+  Post,
+  Param,
+  Delete,
+} from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { HTTP_STATUS } from './stations.errors';
@@ -50,5 +60,22 @@ export class StationsController {
     }
 
     res.status(HttpStatus.CREATED).json(result.value);
+  }
+
+  @Delete(':id/inscripcion')
+  async unsubscribe(
+    @Param('id') stationId: string,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
+    const result = await this.stationsService.unsubscribe(req.session.transportistaId!, stationId);
+
+    if (result.isLeft()) {
+      const statusCode = HTTP_STATUS[result.value.tipo];
+      res.status(statusCode).json({ statusCode, message: result.value.mensaje });
+      return;
+    }
+
+    res.sendStatus(HttpStatus.NO_CONTENT);
   }
 }
