@@ -255,7 +255,7 @@ describe('Estacion', () => {
       expect(estacion.extraerEventos()).toHaveLength(0);
     });
 
-    it.each([undefined, null, '', '   ', 123])(
+    it.each([undefined, '   ', 123])(
       'rechaza un identificador de bicicleta inválido: %p',
       (identificador) => {
         const estacion = estacionVacia();

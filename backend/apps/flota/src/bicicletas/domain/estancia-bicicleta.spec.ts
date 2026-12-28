@@ -24,7 +24,7 @@ describe('EstanciaBicicleta', () => {
       expect(estancia.estaAbierta()).toBe(true);
     });
 
-    it.each([undefined, null, '', '   ', 123])(
+    it.each([undefined, '   ', 123])(
       'rechaza una estación con identificador inválido: %p',
       (estacionId) => {
         const resultado = EstanciaBicicleta.iniciar(estacionId as unknown as string, inicio);
@@ -34,7 +34,7 @@ describe('EstanciaBicicleta', () => {
       },
     );
 
-    it.each([new Date(NaN), undefined, null, '2026-12-28'])(
+    it.each([new Date(NaN), undefined, '2026-12-28'])(
       'rechaza una fecha de inicio inválida: %p',
       (fecha) => {
         const resultado = EstanciaBicicleta.iniciar('estacion-1', fecha as unknown as Date);

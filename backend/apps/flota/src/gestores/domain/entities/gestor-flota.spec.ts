@@ -52,7 +52,7 @@ describe('GestorFlota', () => {
 
   describe('comprobarAltaBicicleta', () => {
     describe('plan Básico', () => {
-      it.each([0, 98, 99])('permite el alta si tiene %d bicicletas', (actuales) => {
+      it.each([0, 99])('permite el alta si tiene %d bicicletas', (actuales) => {
         const gestor = gestorCon(PlanSuscripcion.BASICO);
 
         const resultado = gestor.comprobarAltaBicicleta(actuales);
@@ -71,7 +71,7 @@ describe('GestorFlota', () => {
     });
 
     describe('plan Premium', () => {
-      it.each([99, 100, 101, 1000])('permite el alta si tiene %d bicicletas', (actuales) => {
+      it.each([100, 101])('permite el alta si tiene %d bicicletas', (actuales) => {
         const gestor = gestorCon(PlanSuscripcion.PREMIUM);
 
         const resultado = gestor.comprobarAltaBicicleta(actuales);

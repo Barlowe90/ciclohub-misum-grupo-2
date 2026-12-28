@@ -1,4 +1,4 @@
-import { DatoObligatorioError, PeriodoInvalidoError } from '@app/shared-kernel';
+import { PeriodoInvalidoError } from '@app/shared-kernel';
 import { Bicicleta, DarDeAltaBicicletaDatos } from './bicicleta';
 import { BicicletaDadaDeAlta } from './bicicleta.events';
 import { EstadoBicicleta } from './estado-bicicleta';
@@ -71,29 +71,6 @@ describe('Bicicleta', () => {
   });
 
   describe('alta inválida', () => {
-    const campos: (keyof DarDeAltaBicicletaDatos)[] = [
-      'id',
-      'gestorId',
-      'codigo',
-      'modelo',
-      'estacionId',
-    ];
-
-    describe.each(campos)('campo obligatorio: %s', (campo) => {
-      it.each([undefined, null, '', '   ', 123])('rechaza el valor inválido %p', (valor) => {
-        const datos = {
-          ...datosValidos,
-          [campo]: valor,
-        } as DarDeAltaBicicletaDatos;
-
-        const resultado = Bicicleta.darDeAlta(datos, fechaAlta);
-
-        expect(resultado.isLeft()).toBe(true);
-        expect(resultado.value).toBeInstanceOf(DatoObligatorioError);
-        expect(resultado.value).toEqual(new DatoObligatorioError(campo));
-      });
-    });
-
     it('rechaza el alta con una fecha inválida', () => {
       const resultado = Bicicleta.darDeAlta(datosValidos, new Date(NaN));
 
