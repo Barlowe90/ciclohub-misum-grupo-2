@@ -10,4 +10,8 @@ export type DataError =
   | {
       tipo: 'GUARDADO_INSCRIPCION_FALLIDO';
       mensaje: string;
+    }
+  | {
+      tipo: 'BORRADO_INSCRIPCION_FALLIDO';
+      mensaje: string;
     };
