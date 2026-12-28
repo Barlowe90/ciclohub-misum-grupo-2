@@ -1,0 +1,119 @@
+@baseUrl = http://127.0.0.1:18080
+
+@tokenGeneral = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJwcnVlYmEtY2NwcyIsInJvbCI6IkdFU1RPUiIsImdlc3RvcklkIjoiNTUwZTg0MDAtZTI5Yi00MWQ0LWE3MTYtNDQ2NjU1NDQxMDAxIiwiaWF0IjoxNzk4NDQ3MzQ3LCJleHAiOjE3OTg0NTA5NDd9.OvBkGaZbmCoi_KTeRw69WYYnTQEsNpXyDGRXuxCWFK4
+@tokenLimite = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJwcnVlYmEtY2NwcyIsInJvbCI6IkdFU1RPUiIsImdlc3RvcklkIjoiNTUwZTg0MDAtZTI5Yi00MWQ0LWE3MTYtNDQ2NjU1NDQxMDAyIiwiaWF0IjoxNzk4NDQ3MzQ3LCJleHAiOjE3OTg0NTA5NDd9.S_RuhIRjidI7P6fmzO5SWkrJ2Nlr3vPY9V9c92H3Y10
+@tokenPremium = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJwcnVlYmEtY2NwcyIsInJvbCI6IkdFU1RPUiIsImdlc3RvcklkIjoiNTUwZTg0MDAtZTI5Yi00MWQ0LWE3MTYtNDQ2NjU1NDQxMDAzIiwiaWF0IjoxNzk4NDQ3MzQ3LCJleHAiOjE3OTg0NTA5NDd9.89Lq1rHdpcdVpJHb0v1-gPPSF1ZOrME-ypAxD15UBX8
+
+@estacionLibre = 550e8400-e29b-41d4-a716-446655442001
+@estacionLlena = 550e8400-e29b-41d4-a716-446655442002
+@estacionLimite = 550e8400-e29b-41d4-a716-446655442003
+@estacionPremium = 550e8400-e29b-41d4-a716-446655442004
+@estacionInexistente = 550e8400-e29b-41d4-a716-446655449999
+
+### SCRUM-15 - Alta válida (201)
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenGeneral}}
+
+{
+  "estacionId": "{{estacionLibre}}",
+  "codigo": "CCPS-001",
+  "modelo": "Bicicleta urbana"
+}
+
+### SCRUM-15 - Código duplicado (409)
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenGeneral}}
+
+{
+  "estacionId": "{{estacionLibre}}",
+  "codigo": "CCPS-001",
+  "modelo": "Bicicleta deportiva"
+}
+
+### SCRUM-15 - Estación inexistente (404)
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenGeneral}}
+
+{
+  "estacionId": "{{estacionInexistente}}",
+  "codigo": "CCPS-002",
+  "modelo": "Bicicleta urbana"
+}
+
+### SCRUM-15 - Estación de otro gestor (404)
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenGeneral}}
+
+{
+  "estacionId": "{{estacionPremium}}",
+  "codigo": "CCPS-003",
+  "modelo": "Bicicleta urbana"
+}
+
+### SCRUM-15 - Estación llena (409)
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenGeneral}}
+
+{
+  "estacionId": "{{estacionLlena}}",
+  "codigo": "CCPS-004",
+  "modelo": "Bicicleta urbana"
+}
+
+### SCRUM-15 - Bicicleta número 100 del plan Básico (201)
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenLimite}}
+
+{
+  "estacionId": "{{estacionLimite}}",
+  "codigo": "CCPS-005",
+  "modelo": "Bicicleta urbana"
+}
+
+### SCRUM-15 - Bicicleta número 101 del plan Básico (409)
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenLimite}}
+
+{
+  "estacionId": "{{estacionLimite}}",
+  "codigo": "CCPS-006",
+  "modelo": "Bicicleta urbana"
+}
+
+### SCRUM-15 - Bicicleta número 101 del plan Premium (201)
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenPremium}}
+
+{
+  "estacionId": "{{estacionPremium}}",
+  "codigo": "CCPS-007",
+  "modelo": "Bicicleta urbana"
+}
+
+### SCRUM-15 - Campo obligatorio ausente (400)
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+Authorization: Bearer {{tokenGeneral}}
+
+{
+  "estacionId": "{{estacionLibre}}",
+  "codigo": "CCPS-008"
+}
+
+### SCRUM-15 - Sin autenticación (401)
+POST {{baseUrl}}/bicicletas
+Content-Type: application/json
+
+{
+  "estacionId": "{{estacionLibre}}",
+  "codigo": "CCPS-009",
+  "modelo": "Bicicleta urbana"
+}
