@@ -15,3 +15,8 @@ export const LIMITES_ESTACIONES: Readonly<Record<PlanSuscripcion, LimitesEstacio
   BASICO: { maxEstaciones: 10, anclajesPorEstacion: 10 },
   PREMIUM: null,
 };
+
+export const LIMITES_BICICLETAS: Readonly<Record<PlanSuscripcion, number | null>> = {
+  BASICO: 100,
+  PREMIUM: null,
+};

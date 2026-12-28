@@ -23,3 +23,9 @@ export class CapacidadNoPermitidaError extends DomainError {
     super(`El plan contratado exige estaciones de ${anclajes} puntos de anclaje`);
   }
 }
+
+export class LimiteBicicletasSuperadoError extends DomainError {
+  constructor(maximo: number) {
+    super(`El plan contratado no permite más de ${maximo} bicicletas`);
+  }
+}
