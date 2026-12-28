@@ -4,6 +4,7 @@ import { DataService } from '../data/data.service';
 import { Either, left, right } from '../common/either';
 import { StationsError } from './stations.errors';
 import { StationsList } from './stations.types';
+import { Inscripcion } from '../data/models';
 
 @Injectable()
 export class StationsService {
@@ -37,6 +38,33 @@ export class StationsService {
     return right({
       stations,
       subscribedCount: stations.filter((station) => station.subscribed).length,
+    });
+  }
+
+  async subscribe(
+    transportistaId: string,
+    stationId: string,
+  ): Promise<Either<StationsError, Inscripcion>> {
+    const result = await this.list(transportistaId);
+
+    if (result.isLeft()) {
+      return left(result.value);
+    }
+
+    const station = result.value.stations.find((item) => item.id === stationId);
+
+    if (!station) {
+      return left({ tipo: 'ESTACION_NO_ENCONTRADA', mensaje: 'La estación no existe.' });
+    }
+
+    if (station.subscribed) {
+      return left({ tipo: 'YA_INSCRITO', mensaje: `Ya estás inscrito en ${station.nombre}.` });
+    }
+
+    return this.data.crearInscripcion({
+      transportistaId,
+      stationId,
+      createdAt: new Date().toISOString(),
     });
   }
 }

@@ -5,9 +5,29 @@
     <p class="mt-1 text-sm opacity-70">Estado de tus estaciones, bicicletas en tránsito y traslados realizados desde tu alta.</p>
   </header>
 
-  <article class="card bg-base-100 shadow">
-    <div class="card-body py-12 text-center">
-      <p class="opacity-70">Todavía no estás inscrito en ninguna estación.</p>
-    </div>
-  </article>
+  {{#if error}}
+    <div role="alert" class="alert alert-warning"><span>{{error}}</span></div>
+  {{else if stations.length}}
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {{#each stations}}
+        <li class="station-card card bg-base-100 shadow-sm">
+          <article class="card-body gap-3 p-5">
+            <header class="flex flex-wrap items-start justify-between gap-2">
+              <h2 class="card-title text-lg">{{nombre}}</h2>
+              <span class="badge {{availabilityBadge disponibilidad}}">{{availabilityLabel disponibilidad}}</span>
+            </header>
+            <p class="text-sm opacity-70">{{direccion}}</p>
+            <p class="text-xs opacity-70">{{bicisDisponibles}} bicis disponibles · {{huecosLibres}} huecos libres</p>
+          </article>
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}
+    <article class="card bg-base-100 shadow">
+      <div class="card-body items-center py-12 text-center">
+        <p class="opacity-70">Todavía no estás inscrito en ninguna estación.</p>
+        <a class="btn btn-primary btn-sm" href="/estaciones">Ver estaciones</a>
+      </div>
+    </article>
+  {{/if}}
 </section>
