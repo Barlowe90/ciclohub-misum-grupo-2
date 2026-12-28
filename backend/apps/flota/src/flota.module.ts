@@ -4,6 +4,7 @@ import { EstacionesModule } from './estaciones/estaciones.module';
 import { FlotaController } from './flota.controller';
 import { FlotaService } from './flota.service';
 import { GestoresModule } from './gestores/gestores.module';
+import { BicicletasModule } from './bicicletas/bicicletas.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { GestoresModule } from './gestores/gestores.module';
     }),
     GestoresModule,
     EstacionesModule,
+    BicicletasModule,
   ],
   controllers: [FlotaController],
   providers: [FlotaService],

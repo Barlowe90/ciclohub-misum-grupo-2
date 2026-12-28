@@ -29,3 +29,9 @@ export class AnclajeOcupadoError extends DomainError {
     super(`El anclaje ${anclajeId} está ocupado por una bicicleta`);
   }
 }
+
+export class EstacionNoEncontradaError extends DomainError {
+  constructor() {
+    super('No existe una estación accesible con ese identificador');
+  }
+}
