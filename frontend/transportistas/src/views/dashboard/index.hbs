@@ -10,10 +10,12 @@
   {{else if stations.length}}
     <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {{#each stations}}
-        <li class="station-card card bg-base-100 shadow-sm">
+        <li class="station-card card relative bg-base-100 shadow-sm">
           <article class="card-body gap-3 p-5">
             <header class="flex flex-wrap items-start justify-between gap-2">
-              <h2 class="card-title text-lg">{{nombre}}</h2>
+              <h2 class="card-title text-lg">
+                <a class="after:absolute after:inset-0" href="/estaciones/{{id}}">{{nombre}}</a>
+              </h2>
               <span class="badge {{availabilityBadge disponibilidad}}">{{availabilityLabel disponibilidad}}</span>
             </header>
             <p class="text-sm opacity-70">{{direccion}}</p>
