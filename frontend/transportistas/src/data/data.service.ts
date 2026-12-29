@@ -106,4 +106,11 @@ export class DataService {
       mensaje: 'No se ha podido guardar la inscripción.',
     });
   }
+
+  borrarInscripcion(id: string): Promise<Either<DataError, unknown>> {
+    return this.intentar(() => this.http.delete<unknown>(`/inscripciones/${id}`), {
+      tipo: 'BORRADO_INSCRIPCION_FALLIDO',
+      mensaje: 'No se ha podido guardar la desinscripción.',
+    });
+  }
 }

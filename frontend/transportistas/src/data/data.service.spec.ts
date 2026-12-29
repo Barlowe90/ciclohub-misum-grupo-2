@@ -13,12 +13,16 @@ const TRANSPORTISTA = {
 describe('DataService', () => {
   let get: jest.Mock;
   let post: jest.Mock;
+  let borrar: jest.Mock;
   let service: DataService;
 
   beforeEach(() => {
     get = jest.fn().mockResolvedValue({ data: [TRANSPORTISTA] });
     post = jest.fn().mockResolvedValue({ data: TRANSPORTISTA });
-    jest.spyOn(axios, 'create').mockReturnValue({ get, post } as unknown as AxiosInstance);
+    borrar = jest.fn();
+    jest
+      .spyOn(axios, 'create')
+      .mockReturnValue({ get, post, delete: borrar } as unknown as AxiosInstance);
     service = new DataService();
   });
 
@@ -147,6 +151,31 @@ describe('DataService', () => {
       expect(resultado.value).toEqual({
         tipo: 'GUARDADO_INSCRIPCION_FALLIDO',
         mensaje: 'No se ha podido guardar la inscripción.',
+      });
+    });
+  });
+
+  describe('borrarInscripcion', () => {
+    it('borra la inscripción por su id', async () => {
+      borrar.mockResolvedValue({ data: {} });
+
+      const resultado = await service.borrarInscripcion('i-1');
+
+      expect(resultado.isRight()).toBe(true);
+      expect(borrar).toHaveBeenCalledWith('/inscripciones/i-1');
+    });
+
+    it('devuelve un error si json-server no la puede borrar', async () => {
+      const error = new AxiosError('Error 500');
+      error.response = { status: 500 } as AxiosResponse;
+      borrar.mockRejectedValue(error);
+
+      const resultado = await service.borrarInscripcion('i-1');
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toEqual({
+        tipo: 'BORRADO_INSCRIPCION_FALLIDO',
+        mensaje: 'No se ha podido guardar la desinscripción.',
       });
     });
   });

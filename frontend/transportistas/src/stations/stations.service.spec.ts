@@ -7,7 +7,9 @@ import { StationsService } from './stations.service';
 
 describe('StationsService', () => {
   let service: StationsService;
-  let data: jest.Mocked<Pick<DataService, 'inscripciones' | 'crearInscripcion'>>;
+  let data: jest.Mocked<
+    Pick<DataService, 'inscripciones' | 'crearInscripcion' | 'borrarInscripcion'>
+  >;
   let cicloHub: jest.Mocked<Pick<CicloHubService, 'getStations'>>;
 
   const plaza: Station = {
@@ -36,10 +38,15 @@ describe('StationsService', () => {
   };
 
   beforeEach(() => {
-    data = { inscripciones: jest.fn(), crearInscripcion: jest.fn() };
+    data = {
+      inscripciones: jest.fn(),
+      crearInscripcion: jest.fn(),
+      borrarInscripcion: jest.fn(),
+    };
     cicloHub = { getStations: jest.fn() };
 
     data.inscripciones.mockResolvedValue(right([inscripcion]));
+    data.borrarInscripcion.mockResolvedValue(right({}));
     cicloHub.getStations.mockResolvedValue(right([plaza, campus]));
 
     service = new StationsService(
@@ -196,6 +203,56 @@ describe('StationsService', () => {
       expect(resultado.isLeft()).toBe(true);
       expect(resultado.value).toEqual(error);
       expect(data.crearInscripcion).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('unsubscribe', () => {
+    it('borra solo la inscripción de esa estación', async () => {
+      data.inscripciones.mockResolvedValue(
+        right([{ ...inscripcion, id: 'i-2', stationId: '2' }, inscripcion]),
+      );
+
+      const resultado = await service.unsubscribe('t-1', '1');
+
+      expect(resultado.isRight()).toBe(true);
+      expect(data.inscripciones).toHaveBeenCalledWith('t-1');
+      expect(data.borrarInscripcion).toHaveBeenCalledTimes(1);
+      expect(data.borrarInscripcion).toHaveBeenCalledWith('i-1');
+    });
+
+    it('no borra nada si no está inscrito en la estación', async () => {
+      const resultado = await service.unsubscribe('t-1', '2');
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toMatchObject({ tipo: 'NO_INSCRITO' });
+      expect(data.borrarInscripcion).not.toHaveBeenCalled();
+    });
+
+    it('no borra nada si no se pueden consultar las inscripciones', async () => {
+      const error = {
+        tipo: 'CONSULTA_INSCRIPCIONES_FALLIDA' as const,
+        mensaje: 'No se han podido consultar las inscripciones.',
+      };
+      data.inscripciones.mockResolvedValue(left(error));
+
+      const resultado = await service.unsubscribe('t-1', '1');
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toEqual(error);
+      expect(data.borrarInscripcion).not.toHaveBeenCalled();
+    });
+
+    it('devuelve el error si falla el borrado', async () => {
+      const error = {
+        tipo: 'BORRADO_INSCRIPCION_FALLIDO' as const,
+        mensaje: 'No se ha podido guardar la desinscripción.',
+      };
+      data.borrarInscripcion.mockResolvedValue(left(error));
+
+      const resultado = await service.unsubscribe('t-1', '1');
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(resultado.value).toEqual(error);
     });
   });
 });
