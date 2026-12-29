@@ -1,0 +1,253 @@
+openapi: 3.0.3
+
+info:
+  title: CicloHub - API de bicicletas
+  version: 1.0.0
+  description: API para gestionar las bicicletas.
+
+servers:
+  - url: http://localhost:8080/api
+    description: Entorno local
+
+tags:
+  - name: Bicicletas
+    description: Operaciones de gestión de bicicletas
+
+paths:
+  /bicicletas:
+    post:
+      tags:
+        - Bicicletas
+      summary: Dar de alta una bicicleta
+      operationId: registrarBicicleta
+      description: |
+        Registra una bicicleta en estado DISPONIBLE, asociada a una
+        estación propia del gestor autenticado.
+
+        El código debe ser único en todo el sistema. La estación debe
+        estar operativa y disponer de un anclaje libre.
+
+        El plan Básico admite un máximo de 100 bicicletas activas.
+        El plan Premium no tiene este límite.
+
+        La fecha de alta se genera automáticamente. Se registra la
+        estancia inicial y se ocupa un punto de anclaje en una única
+        transacción.
+
+        Se registran los eventos de dominio BicicletaDadaDeAlta y
+        BicicletaAnclada. Si se ocupa el último anclaje disponible,
+        también se registra EstacionLlena.
+
+        Requiere autenticación mediante JWT y rol GESTOR.
+
+        Historia de usuario: SCRUM-15.
+
+      security:
+        - bearerAuth: []
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrarBicicletaRequest'
+            example:
+              estacionId: 550e8400-e29b-41d4-a716-446655442001
+              codigo: BICI-001
+              modelo: Bicicleta urbana
+
+      responses:
+        '201':
+          description: Bicicleta registrada correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BicicletaCreada'
+              example:
+                id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                gestorId: 550e8400-e29b-41d4-a716-446655441001
+                estacionId: 550e8400-e29b-41d4-a716-446655442001
+                codigo: BICI-001
+                modelo: Bicicleta urbana
+                estado: DISPONIBLE
+                fechaAlta: '2026-12-28T10:00:00.000Z'
+
+        '400':
+          description: Datos inválidos, campos obligatorios ausentes o propiedades no permitidas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '401':
+          description: Token ausente, inválido o caducado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '403':
+          description: El usuario no tiene rol GESTOR o su token no está asociado a un gestor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '404':
+          description: Gestor inexistente o estación inexistente o perteneciente a otro gestor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                statusCode: 404
+                message: Estación no encontrada
+                error: Not Found
+
+        '409':
+          description: No se cumplen las reglas de negocio del alta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                codigoDuplicado:
+                  summary: Código duplicado
+                  value:
+                    statusCode: 409
+                    message: El código de bicicleta ya está registrado
+                    error: Conflict
+
+                estacionLlena:
+                  summary: Estación llena
+                  value:
+                    statusCode: 409
+                    message: La estación no tiene anclajes disponibles
+                    error: Conflict
+
+                limiteSuperado:
+                  summary: Límite de bicicletas del plan alcanzado
+                  value:
+                    statusCode: 409
+                    message: Se ha alcanzado el límite de bicicletas del plan contratado
+                    error: Conflict
+
+                gestorInactivo:
+                  summary: Gestor no activo
+                  value:
+                    statusCode: 409
+                    message: El gestor no está activo
+                    error: Conflict
+
+                asignacionNoPermitida:
+                  summary: No se puede ocupar el anclaje
+                  value:
+                    statusCode: 409
+                    message: No se puede asignar la bicicleta a la estación
+                    error: Conflict
+
+        '500':
+          description: Error interno durante el alta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '502':
+          description: El microservicio de flota no responde
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    RegistrarBicicletaRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - estacionId
+        - codigo
+        - modelo
+      properties:
+        estacionId:
+          type: string
+          format: uuid
+          description: Identificador de una estación propia del gestor.
+
+        codigo:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: '\S'
+          description: Código único de la bicicleta. No admite caracteres de control.
+
+        modelo:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: '\S'
+          description: Modelo de la bicicleta. No admite caracteres de control.
+
+    BicicletaCreada:
+      type: object
+      required:
+        - id
+        - gestorId
+        - estacionId
+        - codigo
+        - modelo
+        - estado
+        - fechaAlta
+      properties:
+        id:
+          type: string
+          format: uuid
+
+        gestorId:
+          type: string
+          format: uuid
+
+        estacionId:
+          type: string
+          format: uuid
+
+        codigo:
+          type: string
+
+        modelo:
+          type: string
+
+        estado:
+          type: string
+          enum:
+            - DISPONIBLE
+
+        fechaAlta:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      required:
+        - statusCode
+        - message
+      properties:
+        statusCode:
+          type: integer
+
+        message:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+
+        error:
+          type: string

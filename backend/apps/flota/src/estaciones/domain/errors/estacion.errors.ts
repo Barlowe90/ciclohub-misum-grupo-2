@@ -11,3 +11,27 @@ export class CapacidadInvalidaError extends DomainError {
     super('La capacidad debe ser un número entero mayor que cero');
   }
 }
+
+export class EstacionSinAnclajesLibresError extends DomainError {
+  constructor(estacionId: string) {
+    super(`La estación ${estacionId} no tiene anclajes operativos libres`);
+  }
+}
+
+export class BicicletaYaAncladaError extends DomainError {
+  constructor(bicicletaId: string) {
+    super(`La bicicleta ${bicicletaId} ya ocupa un anclaje en esta estación`);
+  }
+}
+
+export class AnclajeOcupadoError extends DomainError {
+  constructor(anclajeId: string) {
+    super(`El anclaje ${anclajeId} está ocupado por una bicicleta`);
+  }
+}
+
+export class EstacionNoEncontradaError extends DomainError {
+  constructor() {
+    super('No existe una estación accesible con ese identificador');
+  }
+}

@@ -68,7 +68,14 @@ describe('/estaciones (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await app.get(DataSource).query('TRUNCATE TABLE puntos_anclaje, estaciones, gestores_flota');
+    await app.get(DataSource).query(`
+      TRUNCATE TABLE
+        estancias_bicicleta,
+        puntos_anclaje,
+        bicicletas,
+        estaciones,
+        gestores_flota
+    `);
   });
 
   afterAll(async () => {

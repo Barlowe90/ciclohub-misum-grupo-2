@@ -5,14 +5,24 @@ import {
   left,
   right,
   textoObligatorio,
+  TransicionInvalidaError,
 } from '@app/shared-kernel';
-import { PuntoAnclaje } from '../entities/punto-anclaje';
+import { ErrorOcuparAnclaje, PuntoAnclaje } from '../entities/punto-anclaje';
 import { EstadoEstacion } from '../enums/estado-estacion';
-import { CapacidadInvalidaError } from '../errors/estacion.errors';
-import { EstacionRegistrada } from '../events/estacion.events';
+import {
+  BicicletaYaAncladaError,
+  CapacidadInvalidaError,
+  EstacionSinAnclajesLibresError,
+} from '../errors/estacion.errors';
+import { BicicletaAnclada, EstacionLlena, EstacionRegistrada } from '../events/estacion.events';
 import { Coordenadas } from '../value-objects/coordenadas';
 
 export type ErrorRegistrarEstacion = DatoObligatorioError | CapacidadInvalidaError;
+export type ErrorAnclarBicicleta =
+  | DatoObligatorioError
+  | BicicletaYaAncladaError
+  | EstacionSinAnclajesLibresError
+  | ErrorOcuparAnclaje;
 
 export interface EstacionProps {
   id: string;
@@ -72,6 +82,56 @@ export class Estacion extends AggregateRoot {
 
   static reconstruir(props: EstacionProps): Estacion {
     return new Estacion({ ...props, puntosAnclaje: [...props.puntosAnclaje] });
+  }
+
+  anclajesLibres(): number {
+    return this.props.puntosAnclaje.filter((punto) => punto.estaLibre()).length;
+  }
+
+  estaLlena(): boolean {
+    return this.anclajesLibres() === 0;
+  }
+
+  tieneBicicleta(bicicletaId: string): boolean {
+    return this.props.puntosAnclaje.some((punto) => punto.bicicletaId === bicicletaId);
+  }
+
+  anclar(bicicletaId: string, ahora: Date): Either<ErrorAnclarBicicleta, void> {
+    if (typeof bicicletaId !== 'string' || bicicletaId.trim() === '') {
+      return left(new DatoObligatorioError('bicicletaId'));
+    }
+
+    const id = bicicletaId.trim();
+
+    if (this.estado !== EstadoEstacion.OPERATIVA) {
+      return left(new TransicionInvalidaError('Estacion', this.estado, 'anclar una bicicleta'));
+    }
+
+    if (this.tieneBicicleta(id)) {
+      return left(new BicicletaYaAncladaError(id));
+    }
+
+    const libre = this.props.puntosAnclaje
+      .filter((punto) => punto.estaLibre())
+      .sort((a, b) => a.numero - b.numero)[0];
+
+    if (!libre) {
+      return left(new EstacionSinAnclajesLibresError(this.id));
+    }
+
+    const resultado = libre.ocupar(id);
+
+    if (resultado.isLeft()) {
+      return left(resultado.value);
+    }
+
+    this.registrar(new BicicletaAnclada(this.id, ahora, id, libre.id));
+
+    if (this.estaLlena()) {
+      this.registrar(new EstacionLlena(this.id, ahora, this.gestorId));
+    }
+
+    return right(undefined);
   }
 
   get id(): string {

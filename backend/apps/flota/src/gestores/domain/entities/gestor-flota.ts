@@ -1,8 +1,9 @@
 import { Either, left, right } from '@app/shared-kernel';
-import { LIMITES_ESTACIONES, PlanSuscripcion } from '../enums/plan-suscripcion';
+import { LIMITES_ESTACIONES, LIMITES_BICICLETAS, PlanSuscripcion } from '../enums/plan-suscripcion';
 import {
   CapacidadNoPermitidaError,
   GestorNoActivoError,
+  LimiteBicicletasSuperadoError,
   LimiteEstacionesSuperadoError,
 } from '../errors/gestor-flota.errors';
 
@@ -14,6 +15,8 @@ export interface GestorFlotaProps {
   plan: PlanSuscripcion;
   activo: boolean;
 }
+
+export type ErrorAltaBicicletaNoPermitida = GestorNoActivoError | LimiteBicicletasSuperadoError;
 
 /**
  * Copia local de los datos del gestor que flota necesita para aplicar los
@@ -45,6 +48,20 @@ export class GestorFlota {
     if (capacidad !== limites.anclajesPorEstacion) {
       return left(new CapacidadNoPermitidaError(limites.anclajesPorEstacion));
     }
+    return right(undefined);
+  }
+
+  comprobarAltaBicicleta(bicicletasActuales: number): Either<ErrorAltaBicicletaNoPermitida, void> {
+    if (!this.activo) {
+      return left(new GestorNoActivoError(this.id));
+    }
+
+    const maximo = LIMITES_BICICLETAS[this.plan];
+
+    if (maximo !== null && bicicletasActuales >= maximo) {
+      return left(new LimiteBicicletasSuperadoError(maximo));
+    }
+
     return right(undefined);
   }
 

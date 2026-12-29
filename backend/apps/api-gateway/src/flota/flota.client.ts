@@ -1,6 +1,6 @@
 import { BadGatewayException, Injectable } from '@nestjs/common';
 
-type RutaFlota = '/estaciones';
+type RutaFlota = '/estaciones' | '/bicicletas';
 
 export interface RespuestaFlota {
   status: number;

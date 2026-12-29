@@ -1,4 +1,8 @@
 import { EstadoAnclaje } from '../enums/estado-anclaje';
+import { Either, left, right, TransicionInvalidaError } from '@app/shared-kernel';
+import { AnclajeOcupadoError } from '../errors/estacion.errors';
+
+export type ErrorOcuparAnclaje = AnclajeOcupadoError | TransicionInvalidaError;
 
 export interface PuntoAnclajeProps {
   id: string;
@@ -17,6 +21,28 @@ export class PuntoAnclaje {
 
   static reconstruir(props: PuntoAnclajeProps): PuntoAnclaje {
     return new PuntoAnclaje({ ...props });
+  }
+
+  estaOcupado(): boolean {
+    return this.props.bicicletaId !== undefined;
+  }
+
+  estaLibre(): boolean {
+    return this.props.estado === EstadoAnclaje.HABILITADO && !this.estaOcupado();
+  }
+
+  ocupar(bicicletaId: string): Either<ErrorOcuparAnclaje, void> {
+    if (this.props.estado !== EstadoAnclaje.HABILITADO) {
+      return left(new TransicionInvalidaError('PuntoAnclaje', this.props.estado, 'ocupar'));
+    }
+
+    if (this.estaOcupado()) {
+      return left(new AnclajeOcupadoError(this.id));
+    }
+
+    this.props.bicicletaId = bicicletaId;
+
+    return right(undefined);
   }
 
   get id(): string {
