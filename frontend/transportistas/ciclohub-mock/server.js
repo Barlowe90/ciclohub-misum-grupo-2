@@ -16,7 +16,7 @@ const express = require("express");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const PORT = Number(process.env.CICLOHUB_MOCK_PORT) || 3002;
+const PORT = Number(process.env.CICLOHUB_MOCK_PORT) || 3006;
 const seedFile = path.join(__dirname, "seed.json");
 const dataFile = path.join(__dirname, "data.json");
 

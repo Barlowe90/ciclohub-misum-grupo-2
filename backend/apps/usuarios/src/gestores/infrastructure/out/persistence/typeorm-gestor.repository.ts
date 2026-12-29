@@ -37,6 +37,15 @@ export class TypeOrmGestorRepository extends GestorRepository {
     return fila ? GestorMapper.aDominio(fila) : null;
   }
 
+  async listar(): Promise<Gestor[]> {
+    const filas = await this.repositorio.find({
+      relations: { suscripcion: true },
+      order: { nombre: 'ASC' },
+    });
+
+    return filas.map(GestorMapper.aDominio);
+  }
+
   async guardarActivacion(gestor: Gestor): Promise<Either<TransicionInvalidaError, void>> {
     const { id, estado, suscripcion } = GestorMapper.aEntidad(gestor);
     if (estado !== EstadoGestor.ACTIVO || !suscripcion) {
