@@ -48,4 +48,27 @@ describe('SCRUM-193 - Consulta de estaciones inscritas', () => {
 
     expect(document.body).toHaveTextContent('Todavía no estás inscrito en ninguna estación.');
   });
+
+  it('dibuja la gráfica con las bicis y los huecos de cada estación', () => {
+    const Chart = Object.assign(jest.fn(), { defaults: {} });
+    Object.assign(window, { Chart });
+    document.body.innerHTML = template({ stations: [VACIA, LLENA] });
+
+    const script = document.createElement('script');
+    script.textContent = readFileSync(join(process.cwd(), 'public/js/dashboard.js'), 'utf8');
+    document.body.appendChild(script);
+
+    expect(Chart).toHaveBeenCalledWith(
+      document.querySelector('#stations-chart'),
+      expect.objectContaining({
+        data: {
+          labels: ['Campus', 'Gran Vía'],
+          datasets: [
+            expect.objectContaining({ label: 'Bicis disponibles', data: [0, 8] }),
+            expect.objectContaining({ label: 'Huecos libres', data: [10, 0] }),
+          ],
+        },
+      }),
+    );
+  });
 });
