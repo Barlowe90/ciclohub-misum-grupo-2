@@ -1,7 +1,7 @@
 import { AggregateRoot, DatoObligatorioError, Either, left, right } from '@app/shared-kernel';
-import { EstadoBicicleta } from './estado-bicicleta';
-import { BicicletaDadaDeAlta } from './bicicleta.events';
-import { ErrorIniciarEstancia, EstanciaBicicleta } from './estancia-bicicleta';
+import { EstadoBicicleta } from '../enums/estado-bicicleta';
+import { BicicletaDadaDeAlta } from '../events/bicicleta.events';
+import { ErrorIniciarEstancia, EstanciaBicicleta } from '../value-objects/estancia-bicicleta';
 
 export type ErrorDarDeAltaBicicleta = DatoObligatorioError | ErrorIniciarEstancia;
 

@@ -5,7 +5,7 @@ import { DataSource } from 'typeorm';
 import { FlotaModule } from '../src/flota.module';
 
 import { RegistrarBicicletaUseCase } from '../src/bicicletas/application/use-cases/registrar-bicicleta.use-case';
-import { EstadoBicicleta } from '../src/bicicletas/domain/estado-bicicleta';
+import { EstadoBicicleta } from '../src/bicicletas/domain/enums/estado-bicicleta';
 import { BicicletaEntity } from '../src/bicicletas/infrastructure/out/persistence/bicicleta.entity';
 import { EstanciaBicicletaEntity } from '../src/bicicletas/infrastructure/out/persistence/estancia-bicicleta.entity';
 
@@ -19,7 +19,7 @@ import { GestorFlotaEntity } from '../src/gestores/infrastructure/out/persistenc
 
 import { Reloj } from '../src/shared/application/ports/reloj.port';
 
-import { CodigoBicicletaDuplicadoError } from '../src/bicicletas/domain/bicicleta.errors';
+import { CodigoBicicletaDuplicadoError } from '../src/bicicletas/domain/errors/bicicleta.errors';
 import {
   EstacionNoEncontradaError,
   EstacionSinAnclajesLibresError,

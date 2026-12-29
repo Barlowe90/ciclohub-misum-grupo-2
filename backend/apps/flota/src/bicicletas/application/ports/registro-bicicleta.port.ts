@@ -3,8 +3,8 @@ import { GestorFlota } from '../../../gestores/domain/entities/gestor-flota';
 import { GestorNoEncontradoError } from '../../../gestores/domain/errors/gestor-flota.errors';
 import { Estacion } from '../../../estaciones/domain/aggregates/estacion';
 import { EstacionNoEncontradaError } from '../../../estaciones/domain/errors/estacion.errors';
-import { Bicicleta } from '../../domain/bicicleta';
-import { CodigoBicicletaDuplicadoError } from '../../domain/bicicleta.errors';
+import { Bicicleta } from '../../domain/aggregates/bicicleta';
+import { CodigoBicicletaDuplicadoError } from '../../domain/errors/bicicleta.errors';
 
 export type ErrorRegistroBicicleta =
   GestorNoEncontradoError | EstacionNoEncontradaError | CodigoBicicletaDuplicadoError;

@@ -22,30 +22,33 @@ import {
   GestorNoActivoError,
   GestorNoEncontradoError,
   LimiteBicicletasSuperadoError,
-} from '../../../gestores/domain/errors/gestor-flota.errors';
+} from '../../../../gestores/domain/errors/gestor-flota.errors';
 
 import {
   AnclajeOcupadoError,
   BicicletaYaAncladaError,
   EstacionNoEncontradaError,
   EstacionSinAnclajesLibresError,
-} from '../../../estaciones/domain/errors/estacion.errors';
+} from '../../../../estaciones/domain/errors/estacion.errors';
 
-import { JwtAuthGuard } from '../../../shared/infrastructure/auth/jwt-auth.guard';
-import { Roles } from '../../../shared/infrastructure/auth/roles.decorator';
-import { RolesGuard } from '../../../shared/infrastructure/auth/roles.guard';
-import { UsuarioActual } from '../../../shared/infrastructure/auth/usuario-actual.decorator';
+import { JwtAuthGuard } from '../../../../shared/infrastructure/auth/jwt-auth.guard';
+import { Roles } from '../../../../shared/infrastructure/auth/roles.decorator';
+import { RolesGuard } from '../../../../shared/infrastructure/auth/roles.guard';
+import { UsuarioActual } from '../../../../shared/infrastructure/auth/usuario-actual.decorator';
 
-import { Rol, UsuarioAutenticado } from '../../../shared/infrastructure/auth/usuario-autenticado';
+import {
+  Rol,
+  UsuarioAutenticado,
+} from '../../../../shared/infrastructure/auth/usuario-autenticado';
 
 import {
   BicicletaCreada,
   ErrorAltaBicicleta,
   RegistrarBicicletaUseCase,
-} from '../../application/use-cases/registrar-bicicleta.use-case';
+} from '../../../application/use-cases/registrar-bicicleta.use-case';
 
-import { CodigoBicicletaDuplicadoError } from '../../domain/bicicleta.errors';
-import { RegistrarBicicletaDto } from './dto/registrar-bicicleta.dto';
+import { CodigoBicicletaDuplicadoError } from '../../../domain/errors/bicicleta.errors';
+import { RegistrarBicicletaDto } from '../dto/registrar-bicicleta.dto';
 
 @Controller('bicicletas')
 @UseGuards(JwtAuthGuard, RolesGuard)

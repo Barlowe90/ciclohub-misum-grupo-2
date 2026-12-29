@@ -18,9 +18,9 @@ import {
   RegistroBicicleta,
 } from '../../../application/ports/registro-bicicleta.port';
 
-import { Bicicleta } from '../../../domain/bicicleta';
-import { CodigoBicicletaDuplicadoError } from '../../../domain/bicicleta.errors';
-import { EstadoBicicleta } from '../../../domain/estado-bicicleta';
+import { Bicicleta } from '../../../domain/aggregates/bicicleta';
+import { CodigoBicicletaDuplicadoError } from '../../../domain/errors/bicicleta.errors';
+import { EstadoBicicleta } from '../../../domain/enums/estado-bicicleta';
 
 import { BicicletaEntity } from './bicicleta.entity';
 import { BicicletaMapper } from './bicicleta.mapper';

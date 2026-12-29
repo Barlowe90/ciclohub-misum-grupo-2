@@ -1,7 +1,7 @@
 import { PeriodoInvalidoError } from '@app/shared-kernel';
 import { Bicicleta, DarDeAltaBicicletaDatos } from './bicicleta';
-import { BicicletaDadaDeAlta } from './bicicleta.events';
-import { EstadoBicicleta } from './estado-bicicleta';
+import { BicicletaDadaDeAlta } from '../events/bicicleta.events';
+import { EstadoBicicleta } from '../enums/estado-bicicleta';
 
 describe('Bicicleta', () => {
   const fechaAlta = new Date('2026-12-28T10:00:00.000Z');

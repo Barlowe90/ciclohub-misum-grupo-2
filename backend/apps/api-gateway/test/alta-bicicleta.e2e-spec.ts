@@ -16,7 +16,7 @@ import { PuntoAnclajeEntity } from '../../flota/src/estaciones/infrastructure/ou
 import { GestorFlotaEntity } from '../../flota/src/gestores/infrastructure/out/persistence/gestor-flota.entity';
 
 import { PlanSuscripcion } from '../../flota/src/gestores/domain/enums/plan-suscripcion';
-import { EstadoBicicleta } from '../../flota/src/bicicletas/domain/estado-bicicleta';
+import { EstadoBicicleta } from '../../flota/src/bicicletas/domain/enums/estado-bicicleta';
 import { Reloj } from '../../flota/src/shared/application/ports/reloj.port';
 
 const AHORA = new Date('2026-12-28T10:00:00Z');

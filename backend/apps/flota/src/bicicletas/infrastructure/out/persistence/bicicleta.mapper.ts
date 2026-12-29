@@ -1,4 +1,4 @@
-import { Bicicleta } from '../../../domain/bicicleta';
+import { Bicicleta } from '../../../domain/aggregates/bicicleta';
 import { BicicletaEntity } from './bicicleta.entity';
 import { EstanciaBicicletaEntity } from './estancia-bicicleta.entity';
 

@@ -8,7 +8,7 @@ import { RegistrarBicicletaUseCase } from './application/use-cases/registrar-bic
 import { Reloj } from '../shared/application/ports/reloj.port';
 import { RelojSistema } from '../shared/infrastructure/reloj-sistema';
 import { AutenticacionModule } from '../shared/infrastructure/auth/autenticacion.module';
-import { BicicletasController } from './infrastructure/in/bicicletas.controller';
+import { BicicletasController } from './infrastructure/in/controllers/bicicletas.controller';
 
 @Module({
   imports: [
