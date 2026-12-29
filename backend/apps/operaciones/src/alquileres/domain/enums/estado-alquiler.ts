@@ -1,0 +1,6 @@
+export enum EstadoAlquiler {
+  SOLICITADO = 'SOLICITADO',
+  ACTIVO = 'ACTIVO',
+  FINALIZADO = 'FINALIZADO',
+  RECHAZADO = 'RECHAZADO',
+}
