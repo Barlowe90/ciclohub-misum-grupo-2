@@ -3,6 +3,11 @@ x-backend: &backend
   build:
     context: ./backend
 
+x-frontend: &frontend
+  image: ciclohub-frontend:0.1
+  build:
+    context: ./frontend/transportistas
+
 services:
   nginx:
     image: nginx:stable-alpine
@@ -97,12 +102,30 @@ services:
     command: ["node", "dist/apps/operaciones/main.js"]
 
   transportistas:
-    image: ciclohub-frontend:0.1
-    build:
-      context: ./frontend/transportistas
+    <<: *frontend
     environment:
       PORT: 3004
+      JSON_SERVER_URL: http://json-server:3005
+      CICLOHUB_API_URL: http://ciclohub-mock:3006
+    depends_on:
+      - json-server
+      - ciclohub-mock
+
+  json-server:
+    <<: *frontend
+    command: ["npx", "json-server", "--host", "0.0.0.0", "--port", "3005", "data/db.json"]
+    volumes:
+      - transportistas-data:/app/data
+    healthcheck:
+      disable: true
+
+  ciclohub-mock:
+    <<: *frontend
+    command: ["node", "ciclohub-mock/server.js"]
+    healthcheck:
+      disable: true
 
 volumes:
   postgres-data:
   postgres-flota-data:
+  transportistas-data:

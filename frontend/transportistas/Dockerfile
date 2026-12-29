@@ -18,6 +18,9 @@ RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/src/views ./src/views
 COPY --from=build /app/public ./public
+COPY --chown=node:node db.json ./data/db.json
+COPY --chown=node:node ciclohub-mock ./ciclohub-mock
+RUN chown node:node data ciclohub-mock
 
 ENV NODE_ENV=production
 ENV PORT=3004
