@@ -5,7 +5,7 @@ import {
   NotFoundException,
   BadGatewayException,
 } from '@nestjs/common';
-import { Rol } from '../../../../shared/infrastructure/auth/usuario-autenticado';
+import { Rol } from '@app/auth';
 import { GenerarCodigoActivacionUseCase } from '../../../application/use-cases/generar-codigo-activacion.use-case';
 import {
   GestorNoActivoError,
