@@ -132,10 +132,10 @@
               </span>
               <button
                 type='button'
-                class='btn btn-primary btn-sm {{#if subscribed}}hidden{{/if}}'
-                data-action='subscribe'
+                class='btn btn-sm {{#if subscribed}}btn-outline{{else}}btn-primary{{/if}}'
+                data-action='{{#if subscribed}}unsubscribe{{else}}subscribe{{/if}}'
               >
-                Inscribirse
+                {{#if subscribed}}Desinscribirse{{else}}Inscribirse{{/if}}
               </button>
 
             </footer>
