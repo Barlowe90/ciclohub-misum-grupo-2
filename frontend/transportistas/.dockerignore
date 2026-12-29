@@ -11,3 +11,4 @@ test-results.json
 **/.env
 **/.env.*
 *.md
+ciclohub-mock/data.json
