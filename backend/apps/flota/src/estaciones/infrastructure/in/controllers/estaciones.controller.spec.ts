@@ -11,7 +11,7 @@ import {
   GestorNoEncontradoError,
   LimiteEstacionesSuperadoError,
 } from '../../../../gestores/domain/errors/gestor-flota.errors';
-import { Rol } from '../../../../shared/infrastructure/auth/usuario-autenticado';
+import { Rol } from '@app/auth';
 import { RegistrarEstacionUseCase } from '../../../application/use-cases/registrar-estacion.use-case';
 import {
   CapacidadInvalidaError,
