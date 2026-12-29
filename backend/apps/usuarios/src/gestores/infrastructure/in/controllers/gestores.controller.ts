@@ -12,10 +12,7 @@ import {
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
-import { JwtAuthGuard } from '../../../../shared/infrastructure/auth/jwt-auth.guard';
-import { Roles } from '../../../../shared/infrastructure/auth/roles.decorator';
-import { RolesGuard } from '../../../../shared/infrastructure/auth/roles.guard';
-import { Rol } from '../../../../shared/infrastructure/auth/usuario-autenticado';
+import { JwtAuthGuard, Rol, Roles, RolesGuard } from '@app/auth';
 import {
   ActivarGestorUseCase,
   GestorActivado,

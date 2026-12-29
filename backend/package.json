@@ -100,7 +100,7 @@
       "<rootDir>/libs/"
     ],
     "moduleNameMapper": {
-      "^@app/shared-kernel(|/.*)$": "<rootDir>/libs/shared-kernel/src$1"
+      "^@app/([^/]+)(|/.*)$": "<rootDir>/libs/$1/src$2"
     }
   }
 }
