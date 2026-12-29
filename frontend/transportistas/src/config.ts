@@ -13,6 +13,6 @@ export const config = {
   jsonServerUrl: process.env.JSON_SERVER_URL || 'http://localhost:3005',
   // Sin SESSION_SECRET se genera uno aleatorio en cada arranque.
   sessionSecret: process.env.SESSION_SECRET || randomBytes(32).toString('hex'),
-  cicloHubUrl: process.env.CICLOHUB_API_URL || 'http://localhost:3002',
+  cicloHubUrl: process.env.CICLOHUB_API_URL || 'http://localhost:3006',
   cicloHubToken: process.env.CICLOHUB_API_TOKEN || '',
 };
