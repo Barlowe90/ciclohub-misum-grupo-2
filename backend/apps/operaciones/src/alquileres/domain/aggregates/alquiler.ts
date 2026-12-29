@@ -8,7 +8,10 @@ import {
   TransicionInvalidaError,
 } from '@app/shared-kernel';
 import { EstadoAlquiler } from '../enums/estado-alquiler';
-import { AlquilerIniciado } from '../events/alquiler.events';
+import { MotivoRechazo } from '../enums/motivo-rechazo';
+import { AlquilerIniciado, AlquilerSolicitado } from '../events/alquiler.events';
+
+const MS_POR_MINUTO = 60000;
 
 export interface AlquilerProps {
   id: string;
@@ -17,6 +20,7 @@ export interface AlquilerProps {
   bicicletaId: string;
   estado: EstadoAlquiler;
   periodo?: Periodo;
+  motivoRechazo?: MotivoRechazo;
 }
 
 export interface SolicitarAlquilerDatos {
@@ -57,14 +61,31 @@ export class Alquiler extends AggregateRoot {
     return this.props.periodo;
   }
 
-  static solicitar(datos: SolicitarAlquilerDatos): Alquiler {
-    return new Alquiler({
+  get motivoRechazo(): MotivoRechazo | undefined {
+    return this.props.motivoRechazo;
+  }
+
+  /** Un usuario solo puede tener un alquiler en curso. */
+  get enCurso(): boolean {
+    return this.estado === EstadoAlquiler.SOLICITADO || this.estado === EstadoAlquiler.ACTIVO;
+  }
+
+  static solicitar(datos: SolicitarAlquilerDatos, ahora: Date): Alquiler {
+    const alquiler = new Alquiler({
       id: textoObligatorio(datos.id, 'id'),
       usuarioId: textoObligatorio(datos.usuarioId, 'usuarioId'),
       gestorId: textoObligatorio(datos.gestorId, 'gestorId'),
       bicicletaId: textoObligatorio(datos.bicicletaId, 'bicicletaId'),
       estado: EstadoAlquiler.SOLICITADO,
     });
+    alquiler.registrar(
+      new AlquilerSolicitado(alquiler.id, ahora, alquiler.gestorId, alquiler.bicicletaId),
+    );
+    return alquiler;
+  }
+
+  static reconstruir(props: AlquilerProps): Alquiler {
+    return new Alquiler({ ...props });
   }
 
   iniciar(ahora: Date): Either<TransicionInvalidaError, void> {
@@ -78,12 +99,22 @@ export class Alquiler extends AggregateRoot {
     return right(undefined);
   }
 
-  rechazar(): Either<TransicionInvalidaError, void> {
+  minutosDesde(desde: Date): number {
+    const periodo = this.periodo;
+    if (!periodo?.fin || periodo.fin <= desde) {
+      return 0;
+    }
+    const inicio = periodo.inicio > desde ? periodo.inicio : desde;
+    return (periodo.fin.getTime() - inicio.getTime()) / MS_POR_MINUTO;
+  }
+
+  rechazar(motivo: MotivoRechazo): Either<TransicionInvalidaError, void> {
     if (this.estado !== EstadoAlquiler.SOLICITADO) {
       return left(new TransicionInvalidaError('Alquiler', this.estado, 'rechazar'));
     }
 
     this.props.estado = EstadoAlquiler.RECHAZADO;
+    this.props.motivoRechazo = motivo;
     return right(undefined);
   }
 }

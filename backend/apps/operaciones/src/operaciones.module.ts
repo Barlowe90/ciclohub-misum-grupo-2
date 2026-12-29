@@ -1,5 +1,7 @@
+import { KafkaModule } from '@app/kafka';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AlquileresModule } from './alquileres/alquileres.module';
 import { OperacionesController } from './operaciones.controller';
 import { OperacionesService } from './operaciones.service';
 
@@ -17,6 +19,8 @@ import { OperacionesService } from './operaciones.service';
         synchronize: process.env.DB_SYNCHRONIZE === 'true',
       }),
     }),
+    KafkaModule.registrar('operaciones'),
+    AlquileresModule,
   ],
   controllers: [OperacionesController],
   providers: [OperacionesService],

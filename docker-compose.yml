@@ -94,6 +94,7 @@ services:
     <<: *backend
     environment:
       PORT: 3003
+      TZ: Europe/Madrid
       KAFKA_BROKERS: broker-1:19092,broker-2:19092,broker-3:19092
       DB_HOST: postgres-operaciones
       DB_PORT: 5432

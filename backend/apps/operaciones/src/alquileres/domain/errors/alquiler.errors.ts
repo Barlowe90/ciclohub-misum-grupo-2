@@ -20,3 +20,15 @@ export class LimiteUsoSuperadoError extends DomainError {
 
 export type ErrorAlquilerNoPermitido =
   UsuarioBloqueadoError | AlquilerActivoError | LimiteUsoSuperadoError;
+
+export class LimitesUsoNoConfiguradosError extends DomainError {
+  constructor() {
+    super('El gestor no tiene límites de uso configurados');
+  }
+}
+
+export class AlquilerNoEncontradoError extends DomainError {
+  constructor() {
+    super('Alquiler no encontrado');
+  }
+}

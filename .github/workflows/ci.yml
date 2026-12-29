@@ -75,6 +75,7 @@ jobs:
         ports:
           - 9092:9092
     env:
+      TZ: Europe/Madrid
       KAFKA_BROKERS: localhost:9092
       DB_HOST: localhost
       DB_USERNAME: ciclohub
