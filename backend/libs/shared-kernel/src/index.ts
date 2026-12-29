@@ -6,3 +6,4 @@ export * from './domain/periodo.errors';
 export * from './domain/validation-errors';
 export * from './domain/validations';
 export * from './domain/either';
+export * from './application/event-bus';

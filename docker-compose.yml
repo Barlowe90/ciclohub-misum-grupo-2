@@ -94,6 +94,7 @@ services:
     <<: *backend
     environment:
       PORT: 3003
+      KAFKA_BROKERS: broker-1:19092,broker-2:19092,broker-3:19092
       DB_HOST: postgres-operaciones
       DB_PORT: 5432
       DB_USERNAME: ${POSTGRES_USER}
@@ -105,6 +106,8 @@ services:
     depends_on:
       postgres-operaciones:
         condition: service_healthy
+      kafka-topics:
+        condition: service_completed_successfully
 
   postgres-operaciones:
     image: postgres:17-alpine
@@ -119,6 +122,84 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  controller-1: &controller
+    image: apache/kafka:latest
+    environment: &controller-env
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: controller
+      KAFKA_LISTENERS: CONTROLLER://:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@controller-1:9093,2@controller-2:9093,3@controller-3:9093
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+  controller-2:
+    <<: *controller
+    environment:
+      <<: *controller-env
+      KAFKA_NODE_ID: 2
+
+  controller-3:
+    <<: *controller
+    environment:
+      <<: *controller-env
+      KAFKA_NODE_ID: 3
+
+  broker-1: &broker
+    image: apache/kafka:latest
+    ports:
+      - "127.0.0.1:29092:9092"
+    environment: &broker-env
+      KAFKA_NODE_ID: 4
+      KAFKA_PROCESS_ROLES: broker
+      KAFKA_LISTENERS: PLAINTEXT://:19092,PLAINTEXT_HOST://:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://broker-1:19092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@controller-1:9093,2@controller-2:9093,3@controller-3:9093
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    depends_on:
+      - controller-1
+      - controller-2
+      - controller-3
+
+  broker-2:
+    <<: *broker
+    ports:
+      - "127.0.0.1:39092:9092"
+    environment:
+      <<: *broker-env
+      KAFKA_NODE_ID: 5
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://broker-2:19092,PLAINTEXT_HOST://localhost:39092
+
+  broker-3:
+    <<: *broker
+    ports:
+      - "127.0.0.1:49092:9092"
+    environment:
+      <<: *broker-env
+      KAFKA_NODE_ID: 6
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://broker-3:19092,PLAINTEXT_HOST://localhost:49092
+
+  # Crea los topics y termina. Reintenta hasta que el clúster está listo.
+  kafka-topics:
+    image: apache/kafka:latest
+    command:
+      - sh
+      - -c
+      - |
+        for topic in operaciones-events flota-events; do
+          until /opt/kafka/bin/kafka-topics.sh --bootstrap-server broker-1:19092,broker-2:19092,broker-3:19092 \
+            --create --if-not-exists --replication-factor 2 --partitions 4 --topic $$topic; do
+            sleep 2
+          done
+        done
+    depends_on:
+      - broker-1
+      - broker-2
+      - broker-3
 
   transportistas:
     image: ciclohub-frontend:0.1
