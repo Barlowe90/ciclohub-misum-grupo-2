@@ -3,7 +3,7 @@ openapi: 3.0.3
 info:
   title: CicloHub - API de gestores
   version: 1.0.0
-  description: API para crear y activar gestores de CicloHub.
+  description: API para crear, activar y consultar gestores de CicloHub.
 
 servers:
   - url: http://localhost:8080/api
@@ -15,6 +15,44 @@ tags:
 
 paths:
   /gestores:
+    get:
+      tags:
+        - Gestores
+      summary: Listar los gestores
+      operationId: listarGestores
+      description: |
+        Devuelve todos los gestores registrados, en cualquier estado y ordenados
+        por nombre. Si no hay ninguno, devuelve una lista vacía.
+
+        Requiere autenticación mediante JWT y rol ADMIN.
+
+        Historia de usuario: SCRUM-27.
+      security:
+        - bearerAuth: []
+
+      responses:
+        '200':
+          description: Gestores registrados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GestorConsultado'
+
+        '401':
+          description: Token ausente, inválido o caducado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '403':
+          description: El usuario no tiene permisos de administrador
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     post:
       tags:
         - Gestores
@@ -86,6 +124,65 @@ paths:
 
         '409':
           description: Ya existe un gestor con el mismo CIF
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /gestores/{id}:
+    get:
+      tags:
+        - Gestores
+      summary: Consultar un gestor
+      operationId: consultarGestor
+      description: |
+        Devuelve los datos, el estado y el plan de un gestor.
+
+        Requiere autenticación mediante JWT y rol ADMIN.
+
+        Historia de usuario: SCRUM-27.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador del gestor
+          schema:
+            type: string
+            format: uuid
+
+      responses:
+        '200':
+          description: Datos del gestor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GestorConsultado'
+
+        '400':
+          description: El identificador no es un UUID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '401':
+          description: Token ausente, inválido o caducado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '403':
+          description: El usuario no tiene permisos de administrador
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '404':
+          description: El gestor no existe
           content:
             application/json:
               schema:
@@ -271,6 +368,55 @@ components:
           type: string
           enum:
             - PENDIENTE
+
+    GestorConsultado:
+      type: object
+      required:
+        - id
+        - nombre
+        - cif
+        - tipo
+        - estado
+        - plan
+        - politicaUso
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        cif:
+          type: string
+        tipo:
+          $ref: '#/components/schemas/TipoGestor'
+        estado:
+          type: string
+          enum:
+            - PENDIENTE
+            - ACTIVO
+            - SUSPENDIDO
+            - BAJA
+        plan:
+          type: string
+          nullable: true
+          enum:
+            - BASICO
+            - PREMIUM
+            - null
+          description: Es null mientras el gestor no se haya activado.
+        politicaUso:
+          $ref: '#/components/schemas/PoliticaUso'
+      example:
+        id: 550e8400-e29b-41d4-a716-446655440000
+        nombre: Ayuntamiento de Murcia
+        cif: P3003000A
+        tipo: AYUNTAMIENTO
+        estado: ACTIVO
+        plan: BASICO
+        politicaUso:
+          limiteDiarioMin: 60
+          limiteSemanalMin: 180
+          maxReservaMin: 30
 
     ActivarGestorRequest:
       type: object
