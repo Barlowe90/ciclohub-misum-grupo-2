@@ -1,4 +1,4 @@
-import { Body, Controller, Headers, Post, Res, Get, Param } from '@nestjs/common';
+import { Body, Controller, Headers, Post, Res, Get, Param, Patch } from '@nestjs/common';
 import type { Response } from 'express';
 import { UsuariosClient } from './usuarios.client';
 
@@ -84,6 +84,18 @@ export class UsuariosController {
       `/gestores/${encodeURIComponent(id)}`,
       authorization,
     );
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
+
+  @Patch('gestores/baja')
+  async bajaGestor(
+    @Body() body: unknown,
+    @Headers('authorization') authorization: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.usuariosClient.patch('/gestores/baja', body, authorization);
 
     response.status(resultado.status);
     return resultado.body;
