@@ -1,0 +1,156 @@
+openapi: 3.0.3
+
+info:
+  title: CicloHub - API de clientes
+  version: 1.0.0
+  description: API para la gestión de clientes de CicloHub.
+
+servers:
+  - url: http://localhost:8080/api
+    description: Entorno local
+
+tags:
+  - name: Clientes
+    description: Operaciones de gestión de clientes
+
+paths:
+  /clientes/baja:
+    patch:
+      tags:
+        - Clientes
+      summary: Dar de baja a un cliente
+      operationId: bajaCliente
+      description: |
+        Da de baja a un cliente activo identificado por su email y perteneciente
+        al gestor autenticado. Actualiza su estado a BAJA y registra la fecha
+        de baja, sin eliminar sus datos.
+
+        Requiere autenticación mediante JWT y rol GESTOR. El identificador del
+        gestor se obtiene del token y no puede proporcionarse en la petición.
+
+        Un cliente inexistente o perteneciente a otro gestor produce la misma
+        respuesta 404. Una segunda baja se rechaza sin modificar la fecha
+        original. El cliente dado de baja no puede volver a iniciar sesión;
+        los tokens emitidos anteriormente no se revocan de forma inmediata.
+
+        Historia de usuario: SCRUM-19.
+
+      security:
+        - bearerAuth: []
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BajaClienteRequest'
+            example:
+              clienteEmail: ana@example.com
+
+      responses:
+        '200':
+          description: Cliente dado de baja correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BajaClienteRespuesta'
+              example:
+                clienteEmail: ana@example.com
+                mensaje: cliente dado de baja
+
+        '400':
+          description: Email ausente, inválido, demasiado largo o propiedades no permitidas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '401':
+          description: Token ausente, inválido o caducado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '403':
+          description: El usuario no tiene rol GESTOR o el token no contiene un identificador de gestor válido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '404':
+          description: Cliente inexistente o perteneciente a otro gestor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '409':
+          description: El cliente no está activo y no admite la transición al estado BAJA
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '500':
+          description: Error interno durante la baja
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '502':
+          description: No se pudo comunicar con el microservicio de usuarios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    BajaClienteRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - clienteEmail
+      properties:
+        clienteEmail:
+          type: string
+          format: email
+          maxLength: 150
+
+    BajaClienteRespuesta:
+      type: object
+      required:
+        - clienteEmail
+        - mensaje
+      properties:
+        clienteEmail:
+          type: string
+          format: email
+        mensaje:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required:
+        - statusCode
+        - message
+      properties:
+        statusCode:
+          type: integer
+        message:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+        error:
+          type: string
