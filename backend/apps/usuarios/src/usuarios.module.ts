@@ -4,6 +4,7 @@ import { AdministradoresModule } from './administradores/administradores.module'
 import { GestoresModule } from './gestores/gestores.module';
 import { CodigosActivacionModule } from './codigos-activacion/codigos-activacion.module';
 import { ClientesModule } from './clientes/clientes.module';
+import { OperariosModule } from './operarios/operarios.module';
 import { UsuariosController } from './usuarios.controller';
 import { UsuariosService } from './usuarios.service';
 
@@ -25,6 +26,7 @@ import { UsuariosService } from './usuarios.service';
     GestoresModule,
     CodigosActivacionModule,
     ClientesModule,
+    OperariosModule,
   ],
   controllers: [UsuariosController],
   providers: [UsuariosService],
