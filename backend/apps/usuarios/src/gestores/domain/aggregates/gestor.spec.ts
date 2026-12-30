@@ -10,7 +10,7 @@ import { PlanSuscripcion } from '../enums/plan-suscripcion';
 import { TipoGestor } from '../enums/tipo-gestor';
 import { CifInvalidoError, PlanInvalidoError } from '../errors/gestor.errors';
 import { Suscripcion } from '../entities/suscripcion';
-import { GestorActivado, GestorDadoDeBaja } from '../events/gestor.events';
+import { GestorActivado } from '../events/gestor.events';
 import { PoliticaUso } from '../value-objects/politica-uso';
 import { Gestor, RegistrarGestorDatos } from './gestor';
 
@@ -183,7 +183,9 @@ describe('Gestor', () => {
 
       expect(gestor.estado).toBe(EstadoGestor.BAJA);
       expect(gestor.fechaBaja).toEqual(t(3));
-      expect(gestor.extraerEventos()).toEqual([new GestorDadoDeBaja('gestor-1', t(3))]);
+      expect(gestor.extraerEventos()).toEqual([
+        { nombre: 'usuarios.gestor.dado-de-baja', agregadoId: 'gestor-1', ocurridoEn: t(3) },
+      ]);
     },
   );
 

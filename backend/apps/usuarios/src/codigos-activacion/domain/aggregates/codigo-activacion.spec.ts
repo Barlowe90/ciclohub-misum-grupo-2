@@ -10,14 +10,11 @@ import { Email } from '../../../shared/domain/value-objects/email';
 const t = (dia: number): Date => new Date(Date.UTC(2026, 11, dia, 10));
 const EMAIL = Email.crear('ana@ejemplo.com');
 
-const emitido = (): CodigoActivacion => {
-  const codigo = CodigoActivacion.emitir(
+const emitido = (): CodigoActivacion =>
+  CodigoActivacion.emitir(
     { id: 'cod-1', gestorId: 'gestor-1', email: EMAIL, codigoHash: 'hash-abc', validoHasta: t(15) },
     t(1),
   );
-  codigo.extraerEventos();
-  return codigo;
-};
 
 describe('CodigoActivacion', () => {
   it('se emite válido hasta la fecha indicada', () => {
@@ -63,5 +60,37 @@ describe('CodigoActivacion', () => {
     expect(() => codigo.expirar(t(10))).toThrow(CodigoAunValidoError);
     codigo.expirar(t(16));
     expect(codigo.estado).toBe(EstadoCodigo.EXPIRADO);
+  });
+
+  it('registra los eventos de emitir y canjear', () => {
+    const codigo = emitido();
+    codigo.canjear('cli-1', t(5));
+
+    expect(codigo.extraerEventos()).toEqual([
+      {
+        nombre: 'usuarios.codigo-activacion.emitido',
+        agregadoId: 'cod-1',
+        ocurridoEn: t(1),
+        gestorId: 'gestor-1',
+        validoHasta: t(15),
+      },
+      {
+        nombre: 'usuarios.codigo-activacion.canjeado',
+        agregadoId: 'cod-1',
+        ocurridoEn: t(5),
+        clienteId: 'cli-1',
+      },
+    ]);
+  });
+
+  it('registra el evento de revocar', () => {
+    const codigo = emitido();
+    codigo.revocar(t(2));
+
+    expect(codigo.extraerEventos()).toContainEqual({
+      nombre: 'usuarios.codigo-activacion.revocado',
+      agregadoId: 'cod-1',
+      ocurridoEn: t(2),
+    });
   });
 });
