@@ -31,7 +31,10 @@
       ],
       "@app/shared-kernel/*": [
         "libs/shared-kernel/src/*"
-      ]
+      ],
+      "@app/auth": [
+        "libs/auth/src"
+      ],
     }
   }
 }

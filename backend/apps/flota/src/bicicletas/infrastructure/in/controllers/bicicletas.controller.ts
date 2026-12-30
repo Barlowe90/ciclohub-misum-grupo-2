@@ -31,15 +31,7 @@ import {
   EstacionSinAnclajesLibresError,
 } from '../../../../estaciones/domain/errors/estacion.errors';
 
-import { JwtAuthGuard } from '../../../../shared/infrastructure/auth/jwt-auth.guard';
-import { Roles } from '../../../../shared/infrastructure/auth/roles.decorator';
-import { RolesGuard } from '../../../../shared/infrastructure/auth/roles.guard';
-import { UsuarioActual } from '../../../../shared/infrastructure/auth/usuario-actual.decorator';
-
-import {
-  Rol,
-  UsuarioAutenticado,
-} from '../../../../shared/infrastructure/auth/usuario-autenticado';
+import { JwtAuthGuard, Rol, Roles, RolesGuard, UsuarioActual, UsuarioAutenticado } from '@app/auth';
 
 import {
   BicicletaCreada,

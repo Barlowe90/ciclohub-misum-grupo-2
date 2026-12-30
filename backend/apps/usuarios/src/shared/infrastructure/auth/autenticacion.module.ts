@@ -2,8 +2,7 @@ import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { TokenEmisor } from '../../application/ports/token-emisor.port';
 import { JwtTokenEmisor } from '../security/jwt-token-emisor';
-import { JwtAuthGuard } from './jwt-auth.guard';
-import { RolesGuard } from './roles.guard';
+import { JwtAuthGuard, RolesGuard } from '@app/auth';
 
 const DURACION_TOKEN_SEGUNDOS = 3600;
 

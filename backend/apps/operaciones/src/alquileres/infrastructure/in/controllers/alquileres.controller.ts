@@ -15,14 +15,7 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { isUUID } from 'class-validator';
-import { JwtAuthGuard } from '../../../../shared/infrastructure/auth/jwt-auth.guard';
-import { Roles } from '../../../../shared/infrastructure/auth/roles.decorator';
-import { RolesGuard } from '../../../../shared/infrastructure/auth/roles.guard';
-import { UsuarioActual } from '../../../../shared/infrastructure/auth/usuario-actual.decorator';
-import {
-  Rol,
-  UsuarioAutenticado,
-} from '../../../../shared/infrastructure/auth/usuario-autenticado';
+import { JwtAuthGuard, Rol, Roles, RolesGuard, UsuarioActual, UsuarioAutenticado } from '@app/auth';
 import { ObtenerAlquilerUseCase } from '../../../application/use-cases/obtener-alquiler.use-case';
 import { SolicitarAlquilerUseCase } from '../../../application/use-cases/solicitar-alquiler.use-case';
 import { UsuarioBloqueadoError } from '../../../domain/errors/alquiler.errors';

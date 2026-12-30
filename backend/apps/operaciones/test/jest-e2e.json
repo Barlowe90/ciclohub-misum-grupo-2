@@ -7,7 +7,6 @@
     "^.+\\.(t|j)s$": "ts-jest"
   },
   "moduleNameMapper": {
-    "^@app/kafka$": "<rootDir>/../../../libs/kafka/src",
-    "^@app/shared-kernel(|/.*)$": "<rootDir>/../../../libs/shared-kernel/src$1"
+    "^@app/([^/]+)(|/.*)$": "<rootDir>/../../../libs/$1/src$2"
   }
 }
