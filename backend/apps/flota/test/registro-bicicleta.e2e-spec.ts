@@ -1,3 +1,4 @@
+import { EventBus } from '@app/shared-kernel';
 import { Test, TestingModule } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
@@ -112,6 +113,8 @@ describe('Registro de bicicletas (integración)', () => {
     modulo = await Test.createTestingModule({
       imports: [FlotaModule],
     })
+      .overrideProvider(EventBus)
+      .useValue({ publicar: jest.fn() })
       .overrideProvider(Reloj)
       .useValue({ ahora: () => AHORA })
       .compile();
@@ -170,6 +173,7 @@ describe('Registro de bicicletas (integración)', () => {
       modelo: 'Bicicleta urbana',
       estado: EstadoBicicleta.DISPONIBLE,
       fechaAlta: AHORA,
+      alquilerId: null,
     });
 
     expect(await bicicletas.count()).toBe(1);

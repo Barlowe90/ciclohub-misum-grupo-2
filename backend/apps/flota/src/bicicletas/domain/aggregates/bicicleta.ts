@@ -1,6 +1,7 @@
 import { AggregateRoot, DatoObligatorioError, Either, left, right } from '@app/shared-kernel';
 import { EstadoBicicleta } from '../enums/estado-bicicleta';
-import { BicicletaDadaDeAlta } from '../events/bicicleta.events';
+import { BicicletaNoDisponibleError } from '../errors/bicicleta.errors';
+import { BicicletaAlquilada, BicicletaDadaDeAlta } from '../events/bicicleta.events';
 import { ErrorIniciarEstancia, EstanciaBicicleta } from '../value-objects/estancia-bicicleta';
 
 export type ErrorDarDeAltaBicicleta = DatoObligatorioError | ErrorIniciarEstancia;
@@ -14,6 +15,7 @@ export interface BicicletaProps {
   fechaBaja?: Date;
   motivoBaja?: string;
   estado: EstadoBicicleta;
+  alquilerId?: string;
   estancias: EstanciaBicicleta[];
 }
 
@@ -25,7 +27,7 @@ export interface DarDeAltaBicicletaDatos {
   estacionId: string;
 }
 
-const { DISPONIBLE } = EstadoBicicleta;
+const { DISPONIBLE, ALQUILADA } = EstadoBicicleta;
 
 export class Bicicleta extends AggregateRoot {
   private constructor(private props: BicicletaProps) {
@@ -73,6 +75,10 @@ export class Bicicleta extends AggregateRoot {
     return right(bicicleta);
   }
 
+  static reconstruir(props: BicicletaProps): Bicicleta {
+    return new Bicicleta({ ...props, estancias: [...props.estancias] });
+  }
+
   get id(): string {
     return this.props.id;
   }
@@ -105,13 +111,34 @@ export class Bicicleta extends AggregateRoot {
     return this.props.estado;
   }
 
+  get alquilerId(): string | undefined {
+    return this.props.alquilerId;
+  }
+
   get estacionActualId(): string | undefined {
     const ultima = this.props.estancias.at(-1);
-
     return ultima?.estaAbierta() ? ultima.estacionId : undefined;
   }
+
   /** Historial de estaciones por las que ha pasado, de la más antigua a la actual. */
   get estancias(): readonly EstanciaBicicleta[] {
     return this.props.estancias;
+  }
+
+  /** Alquila la bicicleta y termina su estancia en la estación */
+  alquilar(alquilerId: string, ahora: Date): Either<BicicletaNoDisponibleError, void> {
+    if (this.props.alquilerId !== alquilerId) {
+      if (this.props.estado !== DISPONIBLE || !this.estacionActualId) {
+        return left(new BicicletaNoDisponibleError());
+      }
+      this.props.estado = ALQUILADA;
+      this.props.alquilerId = alquilerId;
+      this.props.estancias = this.props.estancias.map((estancia) =>
+        estancia.estaAbierta() ? estancia.terminar(ahora) : estancia,
+      );
+    }
+
+    this.registrar(new BicicletaAlquilada(this.id, ahora, alquilerId));
+    return right(undefined);
   }
 }

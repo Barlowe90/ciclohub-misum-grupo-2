@@ -270,4 +270,17 @@ describe('Estacion', () => {
       },
     );
   });
+
+  describe('desanclar bicicleta', () => {
+    it('libera solo el anclaje de esa bicicleta', () => {
+      const estacion = registrada();
+      estacion.anclar('bicicleta-1', AHORA);
+      estacion.anclar('bicicleta-2', AHORA);
+
+      estacion.desanclar('bicicleta-1');
+
+      expect(estacion.tieneBicicleta('bicicleta-1')).toBe(false);
+      expect(estacion.tieneBicicleta('bicicleta-2')).toBe(true);
+    });
+  });
 });

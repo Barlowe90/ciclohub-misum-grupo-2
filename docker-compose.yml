@@ -69,6 +69,7 @@ services:
     <<: *backend
     environment:
       PORT: 3002
+      KAFKA_BROKERS: broker-1:19092,broker-2:19092,broker-3:19092
       DB_HOST: postgres-flota
       DB_PORT: 5432
       DB_USERNAME: ${POSTGRES_USER}
@@ -80,6 +81,8 @@ services:
     depends_on:
       postgres-flota:
         condition: service_healthy
+      kafka-topics:
+        condition: service_completed_successfully
 
   postgres-flota:
     image: postgres:17-alpine

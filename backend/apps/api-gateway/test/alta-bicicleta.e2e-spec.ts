@@ -1,3 +1,4 @@
+import { EventBus } from '@app/shared-kernel';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -108,6 +109,8 @@ describe('SCRUM-15: alta de bicicletas a través de API Gateway', () => {
     const moduloFlota = await Test.createTestingModule({
       imports: [FlotaModule],
     })
+      .overrideProvider(EventBus)
+      .useValue({ publicar: jest.fn() })
       .overrideProvider(Reloj)
       .useValue({ ahora: () => AHORA })
       .compile();
@@ -187,6 +190,7 @@ describe('SCRUM-15: alta de bicicletas a través de API Gateway', () => {
         modelo: datos.modelo,
         estado: EstadoBicicleta.DISPONIBLE,
         fechaAlta: AHORA,
+        alquilerId: null,
       });
 
       expect(estado.estancias).toHaveLength(1);

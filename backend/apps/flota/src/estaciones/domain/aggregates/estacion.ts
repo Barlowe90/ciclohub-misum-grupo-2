@@ -162,4 +162,8 @@ export class Estacion extends AggregateRoot {
   get capacidad(): number {
     return this.props.puntosAnclaje.length;
   }
+
+  desanclar(bicicletaId: string): void {
+    this.props.puntosAnclaje.find((punto) => punto.bicicletaId === bicicletaId)?.liberar();
+  }
 }
