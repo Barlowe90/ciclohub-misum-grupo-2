@@ -13,6 +13,7 @@ import {
   Patch,
   NotFoundException,
   UseGuards,
+  ForbiddenException,
 } from '@nestjs/common';
 import { CredencialesInvalidasError } from '../../../../shared/domain/errors/credenciales-invalidas.error';
 import {
@@ -32,9 +33,9 @@ import {
 } from '../../../application/use-cases/baja-cliente.use-case';
 import { BajaClienteDto } from '../dto/baja-cliente.dto';
 import { JwtAuthGuard, Rol, Roles, RolesGuard, UsuarioActual, UsuarioAutenticado } from '@app/auth';
+import { isUUID } from 'class-validator';
 
 @Controller('clientes')
-@UseGuards(JwtAuthGuard, RolesGuard)
 export class ClientesController {
   constructor(
     private readonly registrarCliente: RegistrarClienteUseCase,
@@ -95,6 +96,7 @@ export class ClientesController {
 
   @Patch('baja')
   @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Rol.GESTOR)
   @UsePipes(
     new ValidationPipe({
@@ -107,16 +109,14 @@ export class ClientesController {
     @UsuarioActual() usuario: UsuarioAutenticado | undefined,
     @Body() dto: BajaClienteDto,
   ): Promise<BajaClienteRespuesta> {
-    try {
-      return await this.bajaCliente.ejecutar(dto, usuario?.gestorId);
-    } catch (error) {
-      if (error instanceof ClienteNoEncontrado) {
-        throw new NotFoundException();
-      }
-      if (error instanceof DomainError) {
-        throw new BadRequestException(error.message);
-      }
-      throw error;
+    const gestorId = usuario?.gestorId;
+
+    if (!gestorId || !isUUID(gestorId)) {
+      throw new ForbiddenException('El token no está asociado a ningún gestor');
     }
+
+    const resultado = await this.bajaCliente.ejecutar(dto, gestorId);
+
+    return resultado;
   }
 }
