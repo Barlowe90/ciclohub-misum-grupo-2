@@ -1,4 +1,4 @@
-import { DatoObligatorioError } from '@app/shared-kernel';
+import { DatoObligatorioError, TransicionInvalidaError } from '@app/shared-kernel';
 import { CodigoActivacion } from '../../../codigos-activacion/domain/aggregates/codigo-activacion';
 import { EstadoCodigo } from '../../../codigos-activacion/domain/enums/estado-codigo';
 import { EstadoUsuario } from '../../../shared/domain/enums/estado-usuario';
@@ -202,6 +202,66 @@ describe('Cliente', () => {
       const cliente = Cliente.activarConCodigo(codigo, datos, AHORA);
 
       expect(cliente.fechaNacimiento).toEqual(AHORA);
+    });
+  });
+
+  describe('Baja de usuario (SCRUM-19)', () => {
+    const FECHA_BAJA = new Date('2026-12-24T12:00:00Z');
+    let cliente: Cliente;
+
+    beforeEach(() => {
+      cliente = Cliente.activarConCodigo(codigo, datos, AHORA);
+      cliente.extraerEventos();
+    });
+
+    it('da de baja a un cliente activo y registra la fecha de baja', () => {
+      expect(cliente.estaActivo()).toBe(true);
+      expect(cliente.fechaBaja).toBeUndefined();
+
+      cliente.darDeBaja(FECHA_BAJA);
+
+      expect(cliente.estado).toBe(EstadoUsuario.BAJA);
+      expect(cliente.estaActivo()).toBe(false);
+      expect(cliente.fechaBaja).toEqual(FECHA_BAJA);
+    });
+
+    it('conserva la identidad, el gestor y los datos del cliente dado de baja', () => {
+      cliente.darDeBaja(FECHA_BAJA);
+
+      expect(cliente.id).toBe(datos.id);
+      expect(cliente.gestorId).toBe('gestor-1');
+      expect(cliente.email.valor).toBe(datos.email);
+      expect(cliente.nombre).toBe(datos.nombre);
+      expect(cliente.apellidos).toBe(datos.apellidos);
+      expect(cliente.telefono.valor).toBe(datos.telefono);
+      expect(cliente.fechaNacimiento).toEqual(datos.fechaNacimiento);
+      expect(cliente.fechaAlta).toEqual(AHORA);
+    });
+
+    it('rechaza una segunda baja sin cambiar la fecha ni generar otro evento', () => {
+      cliente.darDeBaja(FECHA_BAJA);
+      cliente.extraerEventos();
+      const fechaSegundaBaja = new Date('2026-12-25T12:00:00Z');
+
+      expect(() => cliente.darDeBaja(fechaSegundaBaja)).toThrow(TransicionInvalidaError);
+
+      expect(cliente.estado).toBe(EstadoUsuario.BAJA);
+      expect(cliente.fechaBaja).toEqual(FECHA_BAJA);
+      expect(cliente.extraerEventos()).toHaveLength(0);
+    });
+
+    it('registra un único evento de baja con la identidad del usuario y su gestor', () => {
+      cliente.darDeBaja(FECHA_BAJA);
+
+      const eventos = cliente.extraerEventos();
+
+      expect(eventos).toHaveLength(1);
+      expect(eventos[0]).toMatchObject({
+        nombre: 'usuarios.usuario.dado-de-baja',
+        agregadoId: datos.id,
+        gestorId: 'gestor-1',
+        ocurridoEn: FECHA_BAJA,
+      });
     });
   });
 });
