@@ -27,6 +27,7 @@ services:
       PORT: 3000
       USUARIOS_BASE_URL: http://usuarios:3001
       FLOTA_BASE_URL: http://flota:3002
+      OPERACIONES_BASE_URL: http://operaciones:3003
     command: ["node", "dist/apps/api-gateway/main.js"]
 
   usuarios:
