@@ -18,8 +18,8 @@ import {
 } from '../../../estaciones/domain/errors/estacion.errors';
 import { Coordenadas } from '../../../estaciones/domain/value-objects/coordenadas';
 
-import { CodigoBicicletaDuplicadoError } from '../../domain/bicicleta.errors';
-import { EstadoBicicleta } from '../../domain/estado-bicicleta';
+import { CodigoBicicletaDuplicadoError } from '../../domain/errors/bicicleta.errors';
+import { EstadoBicicleta } from '../../domain/enums/estado-bicicleta';
 
 import { RegistroBicicleta } from '../ports/registro-bicicleta.port';
 import { RegistrarBicicletaUseCase } from './registrar-bicicleta.use-case';

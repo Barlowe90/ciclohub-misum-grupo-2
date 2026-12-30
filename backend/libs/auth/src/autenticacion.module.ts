@@ -5,7 +5,7 @@ import { RolesGuard } from './roles.guard';
 
 /**
  * Verifica los tokens que emite el microservicio de usuarios.
- * JWT_SECRET debe ser el mismo en los dos microservicios.
+ * JWT_SECRET debe ser el mismo en todos los microservicios.
  */
 @Module({
   imports: [

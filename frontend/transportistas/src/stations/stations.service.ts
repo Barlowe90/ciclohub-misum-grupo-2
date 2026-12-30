@@ -67,4 +67,23 @@ export class StationsService {
       createdAt: new Date().toISOString(),
     });
   }
+
+  async unsubscribe(
+    transportistaId: string,
+    stationId: string,
+  ): Promise<Either<StationsError, unknown>> {
+    const inscripciones = await this.data.inscripciones(transportistaId);
+
+    if (inscripciones.isLeft()) {
+      return left(inscripciones.value);
+    }
+
+    const inscripcion = inscripciones.value.find((item) => item.stationId === stationId);
+
+    if (!inscripcion) {
+      return left({ tipo: 'NO_INSCRITO', mensaje: 'No estás inscrito en esta estación.' });
+    }
+
+    return this.data.borrarInscripcion(inscripcion.id);
+  }
 }

@@ -6,9 +6,9 @@ import { ErrorAltaBicicletaNoPermitida } from '../../../gestores/domain/entities
 import { ErrorAnclarBicicleta } from '../../../estaciones/domain/aggregates/estacion';
 import { Reloj } from '../../../shared/application/ports/reloj.port';
 
-import { Bicicleta, ErrorDarDeAltaBicicleta } from '../../domain/bicicleta';
+import { Bicicleta, ErrorDarDeAltaBicicleta } from '../../domain/aggregates/bicicleta';
 
-import { EstadoBicicleta } from '../../domain/estado-bicicleta';
+import { EstadoBicicleta } from '../../domain/enums/estado-bicicleta';
 import { RegistrarBicicletaCommand } from '../commands/registrar-bicicleta.command';
 
 import { ErrorRegistroBicicleta, RegistroBicicleta } from '../ports/registro-bicicleta.port';

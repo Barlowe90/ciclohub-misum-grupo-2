@@ -7,8 +7,8 @@ import { TypeOrmRegistroBicicleta } from './infrastructure/out/persistence/typeo
 import { RegistrarBicicletaUseCase } from './application/use-cases/registrar-bicicleta.use-case';
 import { Reloj } from '../shared/application/ports/reloj.port';
 import { RelojSistema } from '../shared/infrastructure/reloj-sistema';
-import { AutenticacionModule } from '../shared/infrastructure/auth/autenticacion.module';
-import { BicicletasController } from './infrastructure/in/bicicletas.controller';
+import { AutenticacionModule } from '@app/auth';
+import { BicicletasController } from './infrastructure/in/controllers/bicicletas.controller';
 
 @Module({
   imports: [

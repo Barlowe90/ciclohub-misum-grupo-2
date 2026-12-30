@@ -8,12 +8,25 @@
   {{#if error}}
     <div role="alert" class="alert alert-warning"><span>{{error}}</span></div>
   {{else if stations.length}}
+    <figure class="card mb-6 bg-base-100 p-5 shadow-sm">
+      <figcaption class="mb-3 font-semibold">Bicis y huecos por estación</figcaption>
+      <div class="relative">
+        <canvas id="stations-chart" role="img" aria-label="Bicis disponibles y huecos libres de cada estación"></canvas>
+      </div>
+    </figure>
     <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {{#each stations}}
-        <li class="station-card card bg-base-100 shadow-sm">
+        <li
+          class="station-card card relative bg-base-100 shadow-sm"
+          data-nombre="{{nombre}}"
+          data-bicis="{{bicisDisponibles}}"
+          data-huecos="{{huecosLibres}}"
+        >
           <article class="card-body gap-3 p-5">
             <header class="flex flex-wrap items-start justify-between gap-2">
-              <h2 class="card-title text-lg">{{nombre}}</h2>
+              <h2 class="card-title text-lg">
+                <a class="after:absolute after:inset-0" href="/estaciones/{{id}}">{{nombre}}</a>
+              </h2>
               <span class="badge {{availabilityBadge disponibilidad}}">{{availabilityLabel disponibilidad}}</span>
             </header>
             <p class="text-sm opacity-70">{{direccion}}</p>
@@ -31,3 +44,6 @@
     </article>
   {{/if}}
 </section>
+
+<script src="/vendor/chart.umd.js" defer></script>
+<script src="/js/dashboard.js" defer></script>

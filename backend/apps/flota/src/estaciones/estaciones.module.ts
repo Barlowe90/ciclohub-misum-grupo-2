@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Reloj } from '../shared/application/ports/reloj.port';
-import { AutenticacionModule } from '../shared/infrastructure/auth/autenticacion.module';
+import { AutenticacionModule } from '@app/auth';
 import { RelojSistema } from '../shared/infrastructure/reloj-sistema';
 import { RegistroEstacion } from './application/ports/registro-estacion.port';
 import { RegistrarEstacionUseCase } from './application/use-cases/registrar-estacion.use-case';

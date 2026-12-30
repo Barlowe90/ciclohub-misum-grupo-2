@@ -218,13 +218,13 @@ describe('SCRUM-190 - Interfaz de consulta de estaciones', () => {
     expect(document.querySelector('#station-search')).not.toBeInTheDocument();
   });
 
-  describe('SCRUM-191 - Inscripción', () => {
-    async function inscribirse(api: jest.Mock) {
+  describe('SCRUM-191 y SCRUM-192 - Inscripción y desinscripción', () => {
+    async function pulsarBoton(stationId: string, api: jest.Mock) {
       const toast = jest.fn();
       Object.assign(window, { api, toast });
       render();
 
-      const tarjeta = document.querySelector('[data-station-id="2"]')!;
+      const tarjeta = document.querySelector(`[data-station-id="${stationId}"]`)!;
       tarjeta.querySelector('button')!.click();
       await new Promise((resolve) => setTimeout(resolve));
 
@@ -234,23 +234,34 @@ describe('SCRUM-190 - Interfaz de consulta de estaciones', () => {
     it('marca la estación como inscrita y lo confirma', async () => {
       const api = jest.fn().mockResolvedValue({});
 
-      const { tarjeta, toast } = await inscribirse(api);
+      const { tarjeta, toast } = await pulsarBoton('2', api);
 
       expect(api).toHaveBeenCalledWith('/estaciones/2/inscripcion', { method: 'POST' });
       expect(tarjeta.querySelector('.subscribed-flag')).not.toHaveClass('hidden');
-      expect(tarjeta.querySelector('button')).toHaveClass('hidden');
+      expect(tarjeta.querySelector('button')).toHaveTextContent('Desinscribirse');
       expect(document.querySelector('#subscribed-count')).toHaveTextContent('3');
       expect(toast).toHaveBeenCalledWith('Inscrito en Campus de Espinardo');
     });
 
-    it('muestra el error y deja la estación como estaba', async () => {
+    it('marca la estación como no inscrita y lo confirma', async () => {
+      const api = jest.fn().mockResolvedValue({});
+
+      const { tarjeta, toast } = await pulsarBoton('1', api);
+
+      expect(api).toHaveBeenCalledWith('/estaciones/1/inscripcion', { method: 'DELETE' });
+      expect(tarjeta.querySelector('.subscribed-flag')).toHaveClass('hidden');
+      expect(tarjeta.querySelector('button')).toHaveTextContent('Inscribirse');
+      expect(document.querySelector('#subscribed-count')).toHaveTextContent('1');
+      expect(toast).toHaveBeenCalledWith('Te has dado de baja de Estación del Carmen');
+    });
+
+    it('muestra el error y conserva la inscripción', async () => {
       const api = jest.fn().mockRejectedValue(new Error('No se ha podido guardar.'));
 
-      const { tarjeta, toast } = await inscribirse(api);
+      const { tarjeta, toast } = await pulsarBoton('1', api);
 
-      expect(tarjeta.querySelector('.subscribed-flag')).toHaveClass('hidden');
+      expect(tarjeta.querySelector('button')).toHaveTextContent('Desinscribirse');
       expect(tarjeta.querySelector('button')).toBeEnabled();
-      expect(document.querySelector('#subscribed-count')).toHaveTextContent('2');
       expect(toast).toHaveBeenCalledWith('No se ha podido guardar.', 'error');
     });
   });

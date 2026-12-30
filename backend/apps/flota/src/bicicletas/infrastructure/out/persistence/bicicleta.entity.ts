@@ -1,5 +1,5 @@
 import { Column, Entity, Index, PrimaryColumn, Unique } from 'typeorm';
-import { EstadoBicicleta } from '../../../domain/estado-bicicleta';
+import { EstadoBicicleta } from '../../../domain/enums/estado-bicicleta';
 
 @Entity('bicicletas')
 @Unique('UQ_bicicletas_codigo', ['codigo'])
