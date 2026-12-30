@@ -35,7 +35,12 @@ describe('IniciarSesionClienteUseCase', () => {
     verificar = jest.fn().mockResolvedValue(true);
     emitir = jest.fn().mockResolvedValue('token');
     casoDeUso = new IniciarSesionClienteUseCase(
-      { existeEmail: jest.fn(), buscarPorEmail },
+      {
+        existeEmail: jest.fn(),
+        buscarPorEmail,
+        buscarPorEmailYGestor: jest.fn(),
+        actualizarBaja: jest.fn(),
+      },
       { hashear: jest.fn(), verificar },
       { emitir },
     );
