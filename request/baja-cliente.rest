@@ -1,0 +1,76 @@
+@baseUrl = http://localhost:8080/api
+@tokenGestor = TOKEN_GESTOR
+@tokenOtroGestor = TOKEN_OTRO_GESTOR
+@email = adri@ciclohub.com
+@password = contrasena-segura
+
+### SCRUM-19 - Login antes de la baja (200)
+POST {{baseUrl}}/clientes/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### SCRUM-19 - Usuario perteneciente a otro gestor (404)
+PATCH {{baseUrl}}/clientes/baja
+Authorization: Bearer {{tokenOtroGestor}}
+Content-Type: application/json
+
+{
+  "clienteEmail": "{{email}}"
+}
+
+### SCRUM-19 - Usuario inexistente (404)
+PATCH {{baseUrl}}/clientes/baja
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "clienteEmail": "inexistente@example.com"
+}
+
+### SCRUM-19 - Solicitud sin autenticación (401)
+PATCH {{baseUrl}}/clientes/baja
+Content-Type: application/json
+
+{
+  "clienteEmail": "{{email}}"
+}
+
+### SCRUM-19 - Solicitud inválida (400)
+PATCH {{baseUrl}}/clientes/baja
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "clienteEmail": "email-invalido"
+}
+
+### SCRUM-19 - Baja correcta (200)
+PATCH {{baseUrl}}/clientes/baja
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "clienteEmail": "{{email}}"
+}
+
+### SCRUM-19 - Segunda baja (409)
+PATCH {{baseUrl}}/clientes/baja
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "clienteEmail": "{{email}}"
+}
+
+### SCRUM-19 - Login después de la baja (401)
+POST {{baseUrl}}/clientes/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}

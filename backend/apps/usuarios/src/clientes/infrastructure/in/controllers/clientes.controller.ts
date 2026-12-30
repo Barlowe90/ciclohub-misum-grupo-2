@@ -1,4 +1,4 @@
-import { DomainError } from '@app/shared-kernel';
+import { DomainError, TransicionInvalidaError } from '@app/shared-kernel';
 import {
   BadRequestException,
   Body,
@@ -11,9 +11,9 @@ import {
   UsePipes,
   ValidationPipe,
   Patch,
-  NotFoundException,
   UseGuards,
   ForbiddenException,
+  NotFoundException,
 } from '@nestjs/common';
 import { CredencialesInvalidasError } from '../../../../shared/domain/errors/credenciales-invalidas.error';
 import {
@@ -115,8 +115,16 @@ export class ClientesController {
       throw new ForbiddenException('El token no está asociado a ningún gestor');
     }
 
-    const resultado = await this.bajaCliente.ejecutar(dto, gestorId);
-
-    return resultado;
+    try {
+      return await this.bajaCliente.ejecutar(dto, gestorId);
+    } catch (error) {
+      if (error instanceof ClienteNoEncontrado) {
+        throw new NotFoundException();
+      }
+      if (error instanceof TransicionInvalidaError) {
+        throw new ConflictException(error.message);
+      }
+      throw error;
+    }
   }
 }

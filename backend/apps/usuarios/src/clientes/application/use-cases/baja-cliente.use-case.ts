@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ClienteRepository } from '../../domain/repositories/cliente.repository';
-import { Email } from 'apps/usuarios/src/shared/domain/value-objects/email';
+import { Email } from '../../../shared/domain/value-objects/email';
 import { BajaClienteCommand } from '../commands/baja-cliente.command';
 import { Reloj } from '../../../shared/application/ports/reloj.port';
 import { ClienteNoEncontrado } from '../../domain/errors/cliente.errors';
