@@ -12,6 +12,10 @@ import { UsuariosModule } from '../src/usuarios.module';
 import { EstadoGestor } from '../src/gestores/domain/enums/estado-gestor';
 import { TipoGestor } from '../src/gestores/domain/enums/tipo-gestor';
 
+/**
+ * Se ejecuta contra la base indicada por DB_HOST y DB_NAME, y necesita JWT_SECRET.
+ * Se vacían las tablas antes de cada test.
+ */
 describe('Activar gestor (e2e)', () => {
   let app: INestApplication<App>;
   let gestores: Repository<GestorEntity>;

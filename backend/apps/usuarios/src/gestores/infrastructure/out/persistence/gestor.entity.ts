@@ -36,6 +36,9 @@ export class GestorEntity {
   @Column({ name: 'max_reserva_min', type: 'integer' })
   maxReservaMin!: number;
 
+  @Column({ name: 'fecha_baja', type: 'timestamptz', nullable: true })
+  fechaBaja!: Date | null;
+
   @OneToOne(() => SuscripcionEntity, {
     cascade: ['insert', 'update'],
     nullable: true,

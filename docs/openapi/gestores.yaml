@@ -3,7 +3,7 @@ openapi: 3.0.3
 info:
   title: CicloHub - API de gestores
   version: 1.0.0
-  description: API para crear, activar y consultar gestores de CicloHub.
+  description: API para crear, activar, consultar y dar de baja gestores de CicloHub.
 
 servers:
   - url: http://localhost:8080/api
@@ -281,6 +281,70 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /gestores/baja:
+    patch:
+      tags:
+        - Gestores
+      summary: Dar de baja un gestor
+      operationId: bajaGestor
+      description: |
+        Da de baja un gestor en cualquier estado (no a los dados ya de baja). Si tiene
+        suscripción, la cancela. El gestor no se borra y se puede seguir consultando.
+
+        Requiere autenticación mediante JWT y rol ADMIN.
+
+        Historia de usuario: SCRUM-21.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BajaGestorRequest'
+
+      responses:
+        '200':
+          description: Gestor dado de baja correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GestorDadoDeBaja'
+
+        '400':
+          description: El identificador falta o no es un UUID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '401':
+          description: Token ausente, inválido o caducado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '403':
+          description: El usuario no tiene permisos de administrador
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '404':
+          description: El gestor no existe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '409':
+          description: El gestor ya estaba dado de baja
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
 components:
   securitySchemes:
@@ -431,6 +495,44 @@ components:
           description: Identificador del gestor pendiente. Se obtiene del campo id de la respuesta de creación.
         plan:
           $ref: '#/components/schemas/PlanSuscripcion'
+
+    BajaGestorRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - gestorId
+      properties:
+        gestorId:
+          type: string
+          format: uuid
+      example:
+        gestorId: 550e8400-e29b-41d4-a716-446655440000
+
+    GestorDadoDeBaja:
+      type: object
+      required:
+        - id
+        - nombre
+        - estado
+        - fechaBaja
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        estado:
+          type: string
+          enum:
+            - BAJA
+        fechaBaja:
+          type: string
+          format: date-time
+      example:
+        id: 550e8400-e29b-41d4-a716-446655440000
+        nombre: Ayuntamiento de Murcia
+        estado: BAJA
+        fechaBaja: '2026-12-30T10:00:00.000Z'
 
     PlanSuscripcion:
       type: string

@@ -55,6 +55,11 @@ export class Suscripcion {
     return new Suscripcion({ ...props });
   }
 
+  cancelar(ahora: Date): void {
+    this.props.vigencia = this.props.vigencia.cerrar(ahora);
+    this.props.estado = EstadoSuscripcion.CANCELADA;
+  }
+
   get id(): string {
     return this.props.id;
   }

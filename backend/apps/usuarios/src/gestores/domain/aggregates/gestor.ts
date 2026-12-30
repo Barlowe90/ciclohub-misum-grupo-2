@@ -11,7 +11,7 @@ import { EstadoGestor } from '../enums/estado-gestor';
 import { LIMITES_PLAN, LimitesPlan, PlanSuscripcion } from '../enums/plan-suscripcion';
 import { TipoGestor } from '../enums/tipo-gestor';
 import { CifInvalidoError } from '../errors/gestor.errors';
-import { GestorActivado, GestorRegistrado } from '../events/gestor.events';
+import { GestorActivado, GestorDadoDeBaja, GestorRegistrado } from '../events/gestor.events';
 import { PoliticaUso } from '../value-objects/politica-uso';
 
 const FORMATO_CIF = /^[A-Z]\d{7}[A-Z0-9]$/;
@@ -26,6 +26,7 @@ export interface GestorProps {
   estado: EstadoGestor;
   suscripcion: Suscripcion | null;
   politicaUso: PoliticaUso;
+  fechaBaja?: Date;
 }
 
 export interface RegistrarGestorDatos {
@@ -80,6 +81,18 @@ export class Gestor extends AggregateRoot {
     return right(undefined);
   }
 
+  darDeBaja(ahora: Date): Either<TransicionInvalidaError, void> {
+    if (this.estado === EstadoGestor.BAJA) {
+      return left(new TransicionInvalidaError('Gestor', this.estado, 'dar de baja'));
+    }
+
+    this.props.suscripcion?.cancelar(ahora);
+    this.props.estado = EstadoGestor.BAJA;
+    this.props.fechaBaja = ahora;
+    this.registrar(new GestorDadoDeBaja(this.id, ahora));
+    return right(undefined);
+  }
+
   static reconstruir(props: GestorProps): Gestor {
     return new Gestor({ ...props });
   }
@@ -110,6 +123,10 @@ export class Gestor extends AggregateRoot {
 
   get politicaUso(): PoliticaUso {
     return this.props.politicaUso;
+  }
+
+  get fechaBaja(): Date | undefined {
+    return this.props.fechaBaja;
   }
 
   estaActivo(): boolean {

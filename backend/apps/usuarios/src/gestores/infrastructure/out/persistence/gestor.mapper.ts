@@ -26,6 +26,7 @@ const aDominio = (fila: GestorEntity): Gestor =>
       limiteSemanalMin: fila.limiteSemanalMin,
       maxReservaMin: fila.maxReservaMin,
     }),
+    fechaBaja: fila.fechaBaja ?? undefined,
   });
 
 const aPersistencia = (gestor: Gestor): GestorEntity => ({
@@ -37,6 +38,7 @@ const aPersistencia = (gestor: Gestor): GestorEntity => ({
   limiteDiarioMin: gestor.politicaUso.limiteDiarioMin,
   limiteSemanalMin: gestor.politicaUso.limiteSemanalMin,
   maxReservaMin: gestor.politicaUso.maxReservaMin,
+  fechaBaja: gestor.fechaBaja ?? null,
   suscripcion: gestor.suscripcion && {
     id: gestor.suscripcion.id,
     plan: gestor.suscripcion.plan,

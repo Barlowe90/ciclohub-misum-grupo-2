@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ActivarGestorUseCase } from './application/use-cases/activar-gestor.use-case';
+import { BajaGestorUseCase } from './application/use-cases/baja-gestor.use-case';
 import { CrearGestorUseCase } from './application/use-cases/crear-gestor.use-case';
 import { GestorRepository } from './domain/repositories/gestor.repository';
 import { GestorEntity } from './infrastructure/out/persistence/gestor.entity';
@@ -21,6 +22,7 @@ import { ConsultarGestoresController } from './infrastructure/in/controllers/con
 
   providers: [
     ActivarGestorUseCase,
+    BajaGestorUseCase,
     ConsultarGestorUseCase,
     CrearGestorUseCase,
     ListarGestoresUseCase,
