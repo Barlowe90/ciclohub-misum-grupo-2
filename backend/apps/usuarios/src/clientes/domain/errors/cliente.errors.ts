@@ -30,3 +30,9 @@ export class CodigoActivacionInvalidoError extends DomainError {
     super('El código de activación no es válido');
   }
 }
+
+export class ClienteNoEncontrado extends DomainError {
+  constructor(email: string) {
+    super(`No se encuentra el cliente con email: ${email}`);
+  }
+}

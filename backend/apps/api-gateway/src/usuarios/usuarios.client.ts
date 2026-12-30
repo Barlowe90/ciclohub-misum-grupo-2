@@ -7,7 +7,8 @@ type RutaUsuarios =
   | '/gestores'
   | '/gestores/activar'
   | `/gestores/${string}`
-  | '/codigos-activacion';
+  | '/codigos-activacion'
+  | '/clientes/baja';
 
 export interface RespuestaUsuarios {
   status: number;

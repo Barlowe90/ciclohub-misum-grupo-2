@@ -24,4 +24,18 @@ export class TypeOrmClienteRepository extends ClienteRepository {
     const fila = await this.repositorio.findOneBy({ email: email.valor });
     return fila ? ClienteMapper.aDominio(fila) : null;
   }
+
+  async buscarPorEmailYGestor(email: Email, gestorId: string): Promise<Cliente | null> {
+    const cliente = await this.repositorio.findOne({
+      where: { email: email.valor, gestorId },
+    });
+    return cliente ? ClienteMapper.aDominio(cliente) : null;
+  }
+
+  async actualizarBaja(cliente: Cliente): Promise<void> {
+    await this.repositorio.update(cliente.id, {
+      estado: cliente.estado,
+      fechaBaja: cliente.fechaBaja,
+    });
+  }
 }

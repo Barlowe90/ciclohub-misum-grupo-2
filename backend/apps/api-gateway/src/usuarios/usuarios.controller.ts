@@ -123,4 +123,16 @@ export class UsuariosController {
     response.status(resultado.status);
     return resultado.body;
   }
+
+  @Patch('clientes/baja')
+  async bajaUsuario(
+    @Body() body: unknown,
+    @Headers('authorization') authorization: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.usuariosClient.patch('/clientes/baja', body, authorization);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
 }
