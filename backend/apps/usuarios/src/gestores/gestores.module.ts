@@ -11,14 +11,19 @@ import { AutenticacionModule } from '../shared/infrastructure/auth/autenticacion
 import { RelojSistema } from '../shared/infrastructure/reloj-sistema';
 import { CrearGestorController } from './infrastructure/in/controllers/crear-gestor.controller';
 import { GestoresController } from './infrastructure/in/controllers/gestores.controller';
+import { ConsultarGestorUseCase } from './application/use-cases/consultar-gestor.use-case';
+import { ListarGestoresUseCase } from './application/use-cases/listar-gestores.use-case';
+import { ConsultarGestoresController } from './infrastructure/in/controllers/consultar-gestores.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([GestorEntity, SuscripcionEntity]), AutenticacionModule],
-  controllers: [GestoresController, CrearGestorController],
+  controllers: [GestoresController, CrearGestorController, ConsultarGestoresController],
 
   providers: [
     ActivarGestorUseCase,
+    ConsultarGestorUseCase,
     CrearGestorUseCase,
+    ListarGestoresUseCase,
     { provide: Reloj, useClass: RelojSistema },
     {
       provide: GestorRepository,

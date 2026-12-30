@@ -22,7 +22,13 @@ describe('ListarCodigosPendientesUseCase', () => {
     buscarPorId = jest.fn().mockResolvedValue(gestorCon(true));
     buscarPendientes = jest.fn().mockResolvedValue([]);
     casoDeUso = new ListarCodigosPendientesUseCase(
-      { buscarPorId, buscarPorCif: jest.fn(), guardarActivacion: jest.fn(), guardar: jest.fn() },
+      {
+        buscarPorId,
+        buscarPorCif: jest.fn(),
+        listar: jest.fn(),
+        guardarActivacion: jest.fn(),
+        guardar: jest.fn(),
+      },
       {
         buscarPorId: jest.fn(),
         buscarPorHash: jest.fn(),
