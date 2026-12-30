@@ -38,6 +38,7 @@ describe('ActivarGestorUseCase', () => {
     casoDeUso = new ActivarGestorUseCase(
       {
         buscarPorCif: jest.fn(),
+        listar: jest.fn(),
         guardar: jest.fn(),
         buscarPorId,
         guardarActivacion,

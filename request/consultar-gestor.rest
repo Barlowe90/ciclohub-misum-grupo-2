@@ -1,0 +1,54 @@
+# SCRUM-27: Listar los gestores y consultar uno.
+# Hay que arrancar los servicios con un administrador inicial (ADMIN_SEED_ENABLED=true en .env)
+
+@baseUrl = http://localhost:8080/api
+@adminEmail = email
+@adminPassword = pw
+@token = {{loginAdmin.response.body.$.accessToken}}
+
+### Obtener token de administrador
+# @name loginAdmin
+POST {{baseUrl}}/administradores/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### Crear un gestor para la consulta (201)
+# @name crearGestor
+POST {{baseUrl}}/gestores
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Gestor de prueba",
+  "cif": "P{{$randomInt 1000000 10000000}}A",
+  "tipo": "OTRO",
+  "politicaUso": {
+    "limiteDiarioMin": 60,
+    "limiteSemanalMin": 180,
+    "maxReservaMin": 30
+  }
+}
+
+### SCRUM-27 - Listar los gestores (200)
+# @name listarGestores
+GET {{baseUrl}}/gestores
+Authorization: Bearer {{token}}
+
+### SCRUM-27 - Consultar un gestor (200)
+GET {{baseUrl}}/gestores/{{listarGestores.response.body.$[0].id}}
+Authorization: Bearer {{token}}
+
+### SCRUM-27 - Gestor inexistente (404)
+GET {{baseUrl}}/gestores/550e8400-e29b-41d4-a716-446655449999
+Authorization: Bearer {{token}}
+
+### SCRUM-27 - Identificador no válido (400)
+GET {{baseUrl}}/gestores/no-es-un-uuid
+Authorization: Bearer {{token}}
+
+### SCRUM-27 - Sin autenticación (401)
+GET {{baseUrl}}/gestores

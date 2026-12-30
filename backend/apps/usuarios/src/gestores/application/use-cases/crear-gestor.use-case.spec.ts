@@ -30,6 +30,7 @@ describe('CrearGestorUseCase', () => {
         guardar,
         buscarPorId: jest.fn(),
         buscarPorCif: jest.fn(),
+        listar: jest.fn(),
         guardarActivacion: jest.fn(),
       },
       { ahora: () => new Date('2026-12-23T10:00:00Z') },

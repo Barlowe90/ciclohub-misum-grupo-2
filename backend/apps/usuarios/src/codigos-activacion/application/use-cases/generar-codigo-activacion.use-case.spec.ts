@@ -85,7 +85,13 @@ describe('GenerarCodigoActivacionUseCase', () => {
     enviar = jest.fn().mockResolvedValue(right(undefined));
     anularAnteriores = jest.fn().mockResolvedValue(undefined);
     casoDeUso = new GenerarCodigoActivacionUseCase(
-      { buscarPorId, buscarPorCif: jest.fn(), guardarActivacion: jest.fn(), guardar: jest.fn() },
+      {
+        buscarPorId,
+        buscarPorCif: jest.fn(),
+        listar: jest.fn(),
+        guardarActivacion: jest.fn(),
+        guardar: jest.fn(),
+      },
       {
         buscarPorId: jest.fn(),
         buscarPorHash,
