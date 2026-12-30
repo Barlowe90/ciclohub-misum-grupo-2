@@ -1,4 +1,3 @@
 export interface BajaClienteCommand {
-  clienteId: string;
-  gestorId: string;
+  clienteEmail: string;
 }

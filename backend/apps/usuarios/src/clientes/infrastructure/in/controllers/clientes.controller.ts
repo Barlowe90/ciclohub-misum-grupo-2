@@ -10,6 +10,9 @@ import {
   UnauthorizedException,
   UsePipes,
   ValidationPipe,
+  Patch,
+  NotFoundException,
+  UseGuards,
 } from '@nestjs/common';
 import { CredencialesInvalidasError } from '../../../../shared/domain/errors/credenciales-invalidas.error';
 import {
@@ -20,15 +23,23 @@ import {
   ClienteRegistradoRespuesta,
   RegistrarClienteUseCase,
 } from '../../../application/use-cases/registrar-cliente.use-case';
-import { EmailYaRegistradoError } from '../../../domain/errors/cliente.errors';
+import { ClienteNoEncontrado, EmailYaRegistradoError } from '../../../domain/errors/cliente.errors';
 import { IniciarSesionClienteDto } from '../dto/iniciar-sesion-cliente.dto';
 import { RegistrarClienteDto } from '../dto/registrar-cliente.dto';
+import {
+  BajaClienteUseCase,
+  BajaClienteRespuesta,
+} from '../../../application/use-cases/baja-cliente.use-case';
+import { BajaClienteDto } from '../dto/baja-cliente.dto';
+import { JwtAuthGuard, Rol, Roles, RolesGuard, UsuarioActual, UsuarioAutenticado } from '@app/auth';
 
 @Controller('clientes')
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class ClientesController {
   constructor(
     private readonly registrarCliente: RegistrarClienteUseCase,
     private readonly iniciarSesion: IniciarSesionClienteUseCase,
+    private readonly bajaCliente: BajaClienteUseCase,
   ) {}
 
   /** Público: el usuario aún no tiene cuenta, se identifica con el código de activación. */
@@ -74,6 +85,33 @@ export class ClientesController {
     } catch (error) {
       if (error instanceof CredencialesInvalidasError) {
         throw new UnauthorizedException(error.message);
+      }
+      if (error instanceof DomainError) {
+        throw new BadRequestException(error.message);
+      }
+      throw error;
+    }
+  }
+
+  @Patch('baja')
+  @HttpCode(HttpStatus.OK)
+  @Roles(Rol.GESTOR)
+  @UsePipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }),
+  )
+  async baja(
+    @UsuarioActual() usuario: UsuarioAutenticado | undefined,
+    @Body() dto: BajaClienteDto,
+  ): Promise<BajaClienteRespuesta> {
+    try {
+      return await this.bajaCliente.ejecutar(dto, usuario?.gestorId);
+    } catch (error) {
+      if (error instanceof ClienteNoEncontrado) {
+        throw new NotFoundException();
       }
       if (error instanceof DomainError) {
         throw new BadRequestException(error.message);

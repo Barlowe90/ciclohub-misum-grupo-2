@@ -1,23 +1,35 @@
 import { Injectable } from '@nestjs/common';
 import { ClienteRepository } from '../../domain/repositories/cliente.repository';
+import { Email } from 'apps/usuarios/src/shared/domain/value-objects/email';
+import { BajaClienteCommand } from '../commands/baja-cliente.command';
+import { Reloj } from '../../../shared/application/ports/reloj.port';
+import { ClienteNoEncontrado } from '../../domain/errors/cliente.errors';
 
 export interface BajaClienteRespuesta {
-  clienteId: string;
-  gestorId: string;
+  clienteEmail: string;
   mensaje: string;
 }
 
 @Injectable()
 export class BajaClienteUseCase {
-  constructor(private readonly clientes: ClienteRepository) {}
-  async ejecutar(command: BajaClienteCommand): Promise<BajaClienteRespuesta> {
-    const clienteId = command.clienteId;
-    const gestorId = command.gestorId;
-    // comprobar que como gestor tengo a este cliente recuperandolo de la db
-    if (!(await this.clientes.buscarPorId(clienteId))) {
-      // lanzar error de cliente no encontrado
+  constructor(
+    private readonly clientes: ClienteRepository,
+    private readonly reloj: Reloj,
+  ) {}
+  async ejecutar(command: BajaClienteCommand, gestorId: string): Promise<BajaClienteRespuesta> {
+    const clienteEmail = command.clienteEmail;
+    const ahora = this.reloj.ahora();
+
+    const cliente = await this.clientes.buscarPorEmailYGestor(Email.crear(clienteEmail), gestorId);
+
+    if (cliente === null) {
+      throw new ClienteNoEncontrado(clienteEmail);
     }
-    // si es mi cliente llamo a dar de baja y termino
-    // donde compruebo que ese cliente es de ese gestor?
+
+    cliente.darDeBaja(ahora);
+
+    await this.clientes.actualizarBaja(cliente);
+
+    return { clienteEmail, mensaje: 'cliente dado de baja' };
   }
 }

@@ -14,6 +14,7 @@ import { ClientesController } from './infrastructure/in/controllers/clientes.con
 import { ClienteEntity } from './infrastructure/out/persistence/cliente.entity';
 import { TypeOrmClienteRepository } from './infrastructure/out/persistence/typeorm-cliente.repository';
 import { TypeOrmRegistroCuenta } from './infrastructure/out/persistence/typeorm-registro-cuenta';
+import { BajaClienteUseCase } from './application/use-cases/baja-cliente.use-case';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { TypeOrmRegistroCuenta } from './infrastructure/out/persistence/typeorm-
   providers: [
     RegistrarClienteUseCase,
     IniciarSesionClienteUseCase,
+    BajaClienteUseCase,
     { provide: ClienteRepository, useClass: TypeOrmClienteRepository },
     { provide: RegistroCuenta, useClass: TypeOrmRegistroCuenta },
     { provide: PasswordHasher, useClass: ScryptPasswordHasher },
