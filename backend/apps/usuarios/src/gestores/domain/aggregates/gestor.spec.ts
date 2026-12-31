@@ -173,4 +173,37 @@ describe('Gestor', () => {
     expect(gestor.limites()).toBeNull();
     expect(gestor.suscripcion?.estaActiva()).toBe(true);
   });
+
+  it.each([EstadoGestor.PENDIENTE, EstadoGestor.ACTIVO, EstadoGestor.SUSPENDIDO])(
+    'se da de baja en estado %s',
+    (estado) => {
+      const gestor = gestorConEstado(estado);
+
+      expect(gestor.darDeBaja(t(3)).isRight()).toBe(true);
+
+      expect(gestor.estado).toBe(EstadoGestor.BAJA);
+      expect(gestor.fechaBaja).toEqual(t(3));
+      expect(gestor.extraerEventos()).toEqual([
+        { nombre: 'usuarios.gestor.dado-de-baja', agregadoId: 'gestor-1', ocurridoEn: t(3) },
+      ]);
+    },
+  );
+
+  it('al darse de baja cancela la suscripción y cierra su vigencia', () => {
+    const gestor = gestorConEstado(EstadoGestor.ACTIVO);
+
+    gestor.darDeBaja(t(3));
+
+    expect(gestor.suscripcion?.estado).toBe(EstadoSuscripcion.CANCELADA);
+    expect(gestor.suscripcion?.vigencia.fin).toEqual(t(3));
+  });
+
+  it('no se puede dar de baja dos veces', () => {
+    const gestor = gestorConEstado(EstadoGestor.BAJA);
+
+    const resultado = gestor.darDeBaja(t(3));
+
+    expect(resultado.value).toBeInstanceOf(TransicionInvalidaError);
+    expect(gestor.extraerEventos()).toEqual([]);
+  });
 });

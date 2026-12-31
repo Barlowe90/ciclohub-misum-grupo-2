@@ -10,6 +10,7 @@ import { App } from 'supertest/types';
 import { Reloj } from '../../../../shared/application/ports/reloj.port';
 import { JwtAuthGuard, RolesGuard } from '@app/auth';
 import { ActivarGestorUseCase } from '../../../application/use-cases/activar-gestor.use-case';
+import { BajaGestorUseCase } from '../../../application/use-cases/baja-gestor.use-case';
 import { GestorRepository } from '../../../domain/repositories/gestor.repository';
 import { PlanSuscripcion } from '../../../domain/enums/plan-suscripcion';
 import { GestoresController } from './gestores.controller';
@@ -54,6 +55,7 @@ describe('GestoresController', () => {
       controllers: [GestoresController],
       providers: [
         ActivarGestorUseCase,
+        BajaGestorUseCase,
         JwtAuthGuard,
         RolesGuard,
         { provide: Reloj, useValue: { ahora: () => new Date() } },

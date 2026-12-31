@@ -1,4 +1,4 @@
-import { Body, Controller, Headers, Post, Res, Get, Param } from '@nestjs/common';
+import { Body, Controller, Headers, Post, Res, Get, Param, Patch } from '@nestjs/common';
 import type { Response } from 'express';
 import { UsuariosClient } from './usuarios.client';
 
@@ -89,6 +89,30 @@ export class UsuariosController {
     return resultado.body;
   }
 
+  @Patch('gestores/baja')
+  async bajaGestor(
+    @Body() body: unknown,
+    @Headers('authorization') authorization: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.usuariosClient.patch('/gestores/baja', body, authorization);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
+
+  @Post('operarios')
+  async altaOperario(
+    @Body() body: unknown,
+    @Headers('authorization') authorization: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.usuariosClient.post('/operarios', body, authorization);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
+
   @Post('codigos-activacion')
   async generarCodigo(
     @Body() body: unknown,
@@ -107,6 +131,18 @@ export class UsuariosController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<unknown> {
     const resultado = await this.usuariosClient.get('/codigos-activacion', authorization);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
+
+  @Patch('clientes/baja')
+  async bajaUsuario(
+    @Body() body: unknown,
+    @Headers('authorization') authorization: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.usuariosClient.patch('/clientes/baja', body, authorization);
 
     response.status(resultado.status);
     return resultado.body;

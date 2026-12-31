@@ -1,4 +1,4 @@
-import { DomainError } from '@app/shared-kernel';
+import { DomainError, TransicionInvalidaError } from '@app/shared-kernel';
 import {
   BadRequestException,
   Body,
@@ -10,6 +10,10 @@ import {
   UnauthorizedException,
   UsePipes,
   ValidationPipe,
+  Patch,
+  UseGuards,
+  ForbiddenException,
+  NotFoundException,
 } from '@nestjs/common';
 import { CredencialesInvalidasError } from '../../../../shared/domain/errors/credenciales-invalidas.error';
 import {
@@ -20,15 +24,23 @@ import {
   ClienteRegistradoRespuesta,
   RegistrarClienteUseCase,
 } from '../../../application/use-cases/registrar-cliente.use-case';
-import { EmailYaRegistradoError } from '../../../domain/errors/cliente.errors';
+import { ClienteNoEncontrado, EmailYaRegistradoError } from '../../../domain/errors/cliente.errors';
 import { IniciarSesionClienteDto } from '../dto/iniciar-sesion-cliente.dto';
 import { RegistrarClienteDto } from '../dto/registrar-cliente.dto';
+import {
+  BajaClienteUseCase,
+  BajaClienteRespuesta,
+} from '../../../application/use-cases/baja-cliente.use-case';
+import { BajaClienteDto } from '../dto/baja-cliente.dto';
+import { JwtAuthGuard, Rol, Roles, RolesGuard, UsuarioActual, UsuarioAutenticado } from '@app/auth';
+import { isUUID } from 'class-validator';
 
 @Controller('clientes')
 export class ClientesController {
   constructor(
     private readonly registrarCliente: RegistrarClienteUseCase,
     private readonly iniciarSesion: IniciarSesionClienteUseCase,
+    private readonly bajaCliente: BajaClienteUseCase,
   ) {}
 
   /** Público: el usuario aún no tiene cuenta, se identifica con el código de activación. */
@@ -77,6 +89,40 @@ export class ClientesController {
       }
       if (error instanceof DomainError) {
         throw new BadRequestException(error.message);
+      }
+      throw error;
+    }
+  }
+
+  @Patch('baja')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Rol.GESTOR)
+  @UsePipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }),
+  )
+  async baja(
+    @UsuarioActual() usuario: UsuarioAutenticado | undefined,
+    @Body() dto: BajaClienteDto,
+  ): Promise<BajaClienteRespuesta> {
+    const gestorId = usuario?.gestorId;
+
+    if (!gestorId || !isUUID(gestorId)) {
+      throw new ForbiddenException('El token no está asociado a ningún gestor');
+    }
+
+    try {
+      return await this.bajaCliente.ejecutar(dto, gestorId);
+    } catch (error) {
+      if (error instanceof ClienteNoEncontrado) {
+        throw new NotFoundException();
+      }
+      if (error instanceof TransicionInvalidaError) {
+        throw new ConflictException(error.message);
       }
       throw error;
     }

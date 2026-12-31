@@ -1,0 +1,187 @@
+openapi: 3.0.3
+
+info:
+  title: CicloHub - API de operarios
+  version: 1.0.0
+  description: API para que un gestor gestione a sus operarios de mantenimiento.
+
+servers:
+  - url: http://localhost:8080/api
+    description: Entorno local
+
+tags:
+  - name: Operarios
+    description: Operaciones de gestión de operarios
+
+paths:
+  /operarios:
+    post:
+      tags:
+        - Operarios
+      summary: Dar de alta a un operario
+      operationId: altaOperario
+      description: |
+        Registra un operario en estado `ACTIVO` y con rol `OPERARIO`, asociado al
+        gestor autenticado. El rol y el gestor no se pueden enviar en la petición.
+
+        El gestor indica la contraseña inicial del operario. Solo se guarda su
+        hash y no se devuelve en la respuesta.
+
+        Requiere autenticación mediante JWT y rol GESTOR. El gestor se obtiene
+        del token y debe estar activo.
+
+        Historia de usuario: SCRUM-17.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AltaOperarioRequest'
+            example:
+              nombre: Luis Pérez Gil
+              email: luis@example.com
+              password: contrasena-inicial
+
+      responses:
+        '201':
+          description: Operario dado de alta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperarioCreado'
+              example:
+                id: 7d9f5b32-0c1e-4a86-b7f4-2e6c8a913d05
+                gestorId: 550e8400-e29b-41d4-a716-446655440000
+                nombre: Luis Pérez Gil
+                email: luis@example.com
+                rol: OPERARIO
+                estado: ACTIVO
+                fechaAlta: '2026-12-30T10:00:00.000Z'
+
+        '400':
+          description: Datos ausentes, inválidos o propiedades no permitidas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '401':
+          description: Token ausente, inválido o caducado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '403':
+          description: El usuario no es gestor o su token no está asociado a ninguno
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '404':
+          description: El gestor no existe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '409':
+          description: El gestor no está activo o ya existe un operario con ese email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '502':
+          description: No se pudo comunicar con el microservicio de usuarios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    AltaOperarioRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - nombre
+        - email
+        - password
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 150
+          pattern: '\S'
+        email:
+          type: string
+          format: email
+          maxLength: 150
+          description: Se guarda en minúsculas. Único entre todos los operarios.
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 100
+          description: Contraseña inicial del operario.
+
+    OperarioCreado:
+      type: object
+      required:
+        - id
+        - gestorId
+        - nombre
+        - email
+        - rol
+        - estado
+        - fechaAlta
+      properties:
+        id:
+          type: string
+          format: uuid
+        gestorId:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        email:
+          type: string
+          format: email
+        rol:
+          type: string
+          enum:
+            - OPERARIO
+        estado:
+          type: string
+          enum:
+            - ACTIVO
+        fechaAlta:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      required:
+        - statusCode
+        - message
+      properties:
+        statusCode:
+          type: integer
+        message:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+        error:
+          type: string

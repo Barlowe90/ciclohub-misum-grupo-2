@@ -1,0 +1,83 @@
+# SCRUM-21: Dar de baja un gestor.
+# Hay que arrancar los servicios con un administrador inicial (ADMIN_SEED_ENABLED=true en .env)
+
+@baseUrl = http://localhost:8080/api
+@adminEmail = email
+@adminPassword = pw
+@token = {{loginAdmin.response.body.$.accessToken}}
+@gestorId = {{crearGestor.response.body.$.id}}
+
+### Obtener token de administrador
+# @name loginAdmin
+POST {{baseUrl}}/administradores/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### Crear el gestor que se va a dar de baja (201)
+# @name crearGestor
+POST {{baseUrl}}/gestores
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Gestor de prueba",
+  "cif": "P{{$randomInt 1000000 10000000}}A",
+  "tipo": "OTRO",
+  "politicaUso": {
+    "limiteDiarioMin": 60,
+    "limiteSemanalMin": 180,
+    "maxReservaMin": 30
+  }
+}
+
+### SCRUM-21 - Dar de baja el gestor (200)
+PATCH {{baseUrl}}/gestores/baja
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "gestorId": "{{gestorId}}"
+}
+
+### SCRUM-21 - Comprobar que está en BAJA (200)
+GET {{baseUrl}}/gestores/{{gestorId}}
+Authorization: Bearer {{token}}
+
+### SCRUM-21 - Repetir la baja (409)
+PATCH {{baseUrl}}/gestores/baja
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "gestorId": "{{gestorId}}"
+}
+
+### SCRUM-21 - Gestor inexistente (404)
+PATCH {{baseUrl}}/gestores/baja
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "gestorId": "550e8400-e29b-41d4-a716-446655449999"
+}
+
+### SCRUM-21 - Identificador no válido (400)
+PATCH {{baseUrl}}/gestores/baja
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "gestorId": "no-es-un-uuid"
+}
+
+### SCRUM-21 - Sin autenticación (401)
+PATCH {{baseUrl}}/gestores/baja
+Content-Type: application/json
+
+{
+  "gestorId": "{{gestorId}}"
+}

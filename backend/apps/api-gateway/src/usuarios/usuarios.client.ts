@@ -7,7 +7,9 @@ type RutaUsuarios =
   | '/gestores'
   | '/gestores/activar'
   | `/gestores/${string}`
-  | '/codigos-activacion';
+  | '/operarios'
+  | '/codigos-activacion'
+  | '/clientes/baja';
 
 export interface RespuestaUsuarios {
   status: number;
@@ -26,8 +28,12 @@ export class UsuariosClient {
     return this.enviar('POST', ruta, JSON.stringify(body ?? {}), authorization);
   }
 
+  patch(ruta: RutaUsuarios, body: unknown, authorization?: string): Promise<RespuestaUsuarios> {
+    return this.enviar('PATCH', ruta, JSON.stringify(body ?? {}), authorization);
+  }
+
   private async enviar(
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'PATCH',
     ruta: RutaUsuarios,
     body: string | undefined,
     authorization?: string,
