@@ -22,4 +22,19 @@ export class BicicletaEntity {
 
   @Column({ name: 'fecha_alta', type: 'timestamptz' })
   fechaAlta!: Date;
+
+  @Column({
+    name: 'fecha_baja',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  fechaBaja!: Date | null;
+
+  @Column({
+    name: 'motivo_baja',
+    type: 'varchar',
+    length: 255,
+    nullable: true,
+  })
+  motivoBaja!: string | null;
 }

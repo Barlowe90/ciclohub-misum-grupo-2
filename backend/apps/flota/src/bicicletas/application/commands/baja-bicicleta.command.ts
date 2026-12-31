@@ -1,5 +1,5 @@
 export interface BajaBicicletaCommand {
   gestorId: string;
-  bicicleta: string;
+  bicicletaId: string;
   motivo: string;
 }
