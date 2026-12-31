@@ -98,17 +98,13 @@ jobs:
       - name: Tests frontend
         run: npm --prefix frontend/transportistas run test:ci
 
-      - name: Tests backend
+      - name: Tests backend (unitarios y e2e, con cobertura)
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: npm --prefix backend run test:ci
 
       - name: Supertest frontend
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: npm --prefix frontend/transportistas run test:e2e
-
-      - name: Supertest backend
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: npm --prefix backend run test:e2e
 
       - name: Publicar informes de tests
         if: always()
@@ -118,6 +114,7 @@ jobs:
           path: |
             frontend/transportistas/test-results.json
             backend/test-results.json
+            backend/coverage/
           retention-days: 7
 
   build:
