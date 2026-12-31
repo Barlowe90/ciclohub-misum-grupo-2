@@ -170,6 +170,8 @@ describe('Registro de bicicletas (integración)', () => {
       modelo: 'Bicicleta urbana',
       estado: EstadoBicicleta.DISPONIBLE,
       fechaAlta: AHORA,
+      fechaBaja: null,
+      motivoBaja: null,
     });
 
     expect(await bicicletas.count()).toBe(1);
