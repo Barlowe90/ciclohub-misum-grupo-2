@@ -9,6 +9,8 @@ import { EstacionesController } from './infrastructure/in/controllers/estaciones
 import { EstacionEntity } from './infrastructure/out/persistence/estacion.entity';
 import { PuntoAnclajeEntity } from './infrastructure/out/persistence/punto-anclaje.entity';
 import { TypeOrmRegistroEstacion } from './infrastructure/out/persistence/typeorm-registro-estacion';
+import { EstacionRepository } from './domain/repositories/estacion.repository';
+import { TypeOrmEstacionRepository } from './infrastructure/out/persistence/typeorm-estacion.repository';
 
 @Module({
   imports: [TypeOrmModule.forFeature([EstacionEntity, PuntoAnclajeEntity]), AutenticacionModule],
@@ -17,6 +19,11 @@ import { TypeOrmRegistroEstacion } from './infrastructure/out/persistence/typeor
     RegistrarEstacionUseCase,
     { provide: RegistroEstacion, useClass: TypeOrmRegistroEstacion },
     { provide: Reloj, useClass: RelojSistema },
+    {
+      provide: EstacionRepository,
+      useClass: TypeOrmEstacionRepository,
+    },
   ],
+  exports: [EstacionRepository],
 })
 export class EstacionesModule {}
