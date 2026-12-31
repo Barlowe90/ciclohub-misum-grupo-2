@@ -113,7 +113,6 @@ export class TypeOrmBicicletaRepository extends BicicletaRepository {
           {
             bicicletaId: bicicleta.id,
             estacionId,
-            fechaInicio: ultima.periodo.inicio,
             fechaFin: IsNull(),
           },
           {
