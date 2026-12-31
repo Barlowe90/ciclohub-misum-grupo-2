@@ -14,12 +14,18 @@ import {
   EstadoBicicletaCambiado,
 } from '../events/bicicleta.events';
 import { ErrorIniciarEstancia, EstanciaBicicleta } from '../value-objects/estancia-bicicleta';
-import { HistorialEstanciasInvalidoError } from '../errors/bicicleta.errors';
+import {
+  HistorialEstanciasInvalidoError,
+  MotivoBajaDemasiadoLargoError,
+} from '../errors/bicicleta.errors';
 
 export type ErrorDarDeAltaBicicleta = DatoObligatorioError | ErrorIniciarEstancia;
 
 export type ErrorDarDeBajaBicicleta =
-  DatoObligatorioError | PeriodoInvalidoError | TransicionInvalidaError;
+  | DatoObligatorioError
+  | PeriodoInvalidoError
+  | TransicionInvalidaError
+  | MotivoBajaDemasiadoLargoError;
 
 export interface BicicletaProps {
   id: string;
@@ -109,6 +115,11 @@ export class Bicicleta extends AggregateRoot {
     }
 
     const motivoLimpio = motivo.trim();
+
+    if (Array.from(motivoLimpio).length > 255) {
+      return left(new MotivoBajaDemasiadoLargoError());
+    }
+
     const estanciaCerrada = this.prepararCierreEstancia(ahora);
 
     if (estanciaCerrada.isLeft()) {
