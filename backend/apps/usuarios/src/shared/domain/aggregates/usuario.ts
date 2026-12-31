@@ -16,7 +16,7 @@ export interface UsuarioProps {
 
 /**
  * Persona que usa CicloHub en nombre de un gestor. Es abstracta: los usuarios
- * concretos son `Cliente` y, más adelante, `Operario`.
+ * concretos son `Cliente` y `Operario`.
  * `identityId` se añadirá con la historia de inicio de sesión.
  */
 export abstract class Usuario<P extends UsuarioProps = UsuarioProps> extends AggregateRoot {

@@ -101,6 +101,18 @@ export class UsuariosController {
     return resultado.body;
   }
 
+  @Post('operarios')
+  async altaOperario(
+    @Body() body: unknown,
+    @Headers('authorization') authorization: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.usuariosClient.post('/operarios', body, authorization);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
+
   @Post('codigos-activacion')
   async generarCodigo(
     @Body() body: unknown,
