@@ -1,3 +1,4 @@
+import { EventBus } from '@app/shared-kernel';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -10,7 +11,10 @@ describe('UsuariosController (e2e)', () => {
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [UsuariosModule],
-    }).compile();
+    })
+      .overrideProvider(EventBus)
+      .useValue({ publicar: jest.fn() })
+      .compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();

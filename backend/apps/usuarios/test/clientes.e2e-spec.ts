@@ -1,3 +1,4 @@
+import { EventBus } from '@app/shared-kernel';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { createHash, randomUUID } from 'node:crypto';
@@ -58,7 +59,10 @@ describe('POST /clientes/registro (e2e)', () => {
 
     const modulo = await Test.createTestingModule({
       imports: [UsuariosModule],
-    }).compile();
+    })
+      .overrideProvider(EventBus)
+      .useValue({ publicar: jest.fn() })
+      .compile();
 
     app = modulo.createNestApplication();
     await app.init();

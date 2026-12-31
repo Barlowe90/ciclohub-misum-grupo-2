@@ -43,7 +43,7 @@ describe('SolicitarAlquilerUseCase', () => {
     casoDeUso = new SolicitarAlquilerUseCase(
       { crear, actualizar, buscarRecientes, buscarPorId: jest.fn() },
       { estaBloqueado },
-      { buscarPorGestor },
+      { buscarPorGestor, guardar: jest.fn() },
       { publicar },
       { ahora: () => AHORA },
     );

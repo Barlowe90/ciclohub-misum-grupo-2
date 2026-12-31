@@ -1,3 +1,4 @@
+import { EventBus } from '@app/shared-kernel';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -34,7 +35,10 @@ describe('PATCH /gestores/baja (e2e)', () => {
       .send(body);
 
   beforeAll(async () => {
-    const modulo = await Test.createTestingModule({ imports: [UsuariosModule] }).compile();
+    const modulo = await Test.createTestingModule({ imports: [UsuariosModule] })
+      .overrideProvider(EventBus)
+      .useValue({ publicar: jest.fn() })
+      .compile();
     app = modulo.createNestApplication();
     await app.init();
     gestores = app.get(GestorRepository);

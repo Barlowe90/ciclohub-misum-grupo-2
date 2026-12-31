@@ -9,6 +9,7 @@ import { DataSource, Repository } from 'typeorm';
 import { EstadoAlquiler } from '../src/alquileres/domain/enums/estado-alquiler';
 import { MotivoRechazo } from '../src/alquileres/domain/enums/motivo-rechazo';
 import { FlotaConsumer } from '../src/alquileres/infrastructure/in/consumers/flota.consumer';
+import { UsuariosConsumer } from '../src/alquileres/infrastructure/in/consumers/usuarios.consumer';
 import { AlquilerEntity } from '../src/alquileres/infrastructure/out/persistence/alquiler.entity';
 import { CuentaUsuarioEntity } from '../src/alquileres/infrastructure/out/persistence/cuenta-usuario.entity';
 import { LimitesUsoEntity } from '../src/alquileres/infrastructure/out/persistence/limites-uso.entity';
@@ -87,6 +88,19 @@ describe('/alquileres (e2e)', () => {
 
   afterAll(async () => {
     await app?.close();
+  });
+
+  it('aplica los límites recibidos al activarse el gestor', async () => {
+    const gestorId = randomUUID();
+    const token = tokenDe('CLIENTE', gestorId);
+    await solicitar(token).expect(409);
+
+    await app.get(UsuariosConsumer).recibir({
+      event: 'usuarios.gestor.activado',
+      data: { agregadoId: gestorId, politicaUso: { limiteDiarioMin: 60, limiteSemanalMin: 180 } },
+    });
+
+    await solicitar(token).expect(202);
   });
 
   it('guarda la solicitud y pide la bicicleta a flota', async () => {

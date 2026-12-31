@@ -1,3 +1,4 @@
+import { EventBus } from '@app/shared-kernel';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -52,7 +53,10 @@ describe('SCRUM-19: baja de clientes a través del API Gateway', () => {
 
     const moduloUsuarios = await Test.createTestingModule({
       imports: [UsuariosModule],
-    }).compile();
+    })
+      .overrideProvider(EventBus)
+      .useValue({ publicar: jest.fn() })
+      .compile();
 
     usuarios = moduloUsuarios.createNestApplication();
     await usuarios.listen(0, '127.0.0.1');

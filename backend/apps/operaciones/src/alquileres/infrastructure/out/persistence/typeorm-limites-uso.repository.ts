@@ -17,4 +17,8 @@ export class TypeOrmLimitesUsoRepository extends LimitesUsoRepository {
   buscarPorGestor(gestorId: string): Promise<LimitesUso | null> {
     return this.repositorio.findOneBy({ gestorId });
   }
+
+  async guardar(gestorId: string, limites: LimitesUso): Promise<void> {
+    await this.repositorio.save({ gestorId, ...limites });
+  }
 }

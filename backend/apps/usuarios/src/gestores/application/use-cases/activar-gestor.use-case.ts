@@ -1,4 +1,4 @@
-import { Either, left, right } from '@app/shared-kernel';
+import { Either, EventBus, left, right } from '@app/shared-kernel';
 import { ErrorActivacionGestor } from '../../domain/aggregates/gestor';
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -24,6 +24,7 @@ export interface GestorActivado {
 export class ActivarGestorUseCase {
   constructor(
     private readonly gestores: GestorRepository,
+    private readonly bus: EventBus,
     private readonly reloj: Reloj,
   ) {}
 
@@ -44,6 +45,8 @@ export class ActivarGestorUseCase {
     if (guardado.isLeft()) {
       return left(guardado.value);
     }
+
+    await this.bus.publicar(gestor.extraerEventos());
 
     return right({
       id: gestor.id,

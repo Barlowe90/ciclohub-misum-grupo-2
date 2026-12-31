@@ -1,3 +1,4 @@
+import { EventBus } from '@app/shared-kernel';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -30,7 +31,10 @@ describe('SCRUM-27: consultar gestores (aceptación a través del API Gateway)',
     request(gateway.getHttpServer()).post(ruta).set('Authorization', `Bearer ${token}`).send(body);
 
   beforeAll(async () => {
-    const moduloUsuarios = await Test.createTestingModule({ imports: [UsuariosModule] }).compile();
+    const moduloUsuarios = await Test.createTestingModule({ imports: [UsuariosModule] })
+      .overrideProvider(EventBus)
+      .useValue({ publicar: jest.fn() })
+      .compile();
     usuarios = moduloUsuarios.createNestApplication();
     await usuarios.listen(0, '127.0.0.1');
 

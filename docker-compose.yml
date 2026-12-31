@@ -34,6 +34,7 @@ services:
     <<: *backend
     environment:
       PORT: 3001
+      KAFKA_BROKERS: broker-1:19092,broker-2:19092,broker-3:19092
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USERNAME: ${POSTGRES_USER}
@@ -51,6 +52,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      kafka-topics:
+        condition: service_completed_successfully
 
   postgres:
     image: postgres:17-alpine
@@ -200,7 +203,7 @@ services:
       - sh
       - -c
       - |
-        for topic in operaciones-events flota-events; do
+        for topic in operaciones-events flota-events usuarios-events; do
           until /opt/kafka/bin/kafka-topics.sh --bootstrap-server broker-1:19092,broker-2:19092,broker-3:19092 \
             --create --if-not-exists --replication-factor 2 --partitions 4 --topic $$topic; do
             sleep 2
