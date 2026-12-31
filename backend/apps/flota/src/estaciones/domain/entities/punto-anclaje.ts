@@ -23,6 +23,11 @@ export class PuntoAnclaje {
     return new PuntoAnclaje({ ...props });
   }
 
+  /** Uso interno de Estacion. */
+  liberar(): void {
+    this.props.bicicletaId = undefined;
+  }
+
   estaOcupado(): boolean {
     return this.props.bicicletaId !== undefined;
   }

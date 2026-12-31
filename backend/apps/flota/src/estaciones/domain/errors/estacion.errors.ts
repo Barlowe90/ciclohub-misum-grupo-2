@@ -35,3 +35,9 @@ export class EstacionNoEncontradaError extends DomainError {
     super('No existe una estación accesible con ese identificador');
   }
 }
+
+export class BicicletaNoAncladaError extends DomainError {
+  constructor(bicicletaId: string) {
+    super(`La bicicleta ${bicicletaId} no está anclada en esta estación`);
+  }
+}

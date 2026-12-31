@@ -5,3 +5,11 @@ export class CodigoBicicletaDuplicadoError extends DomainError {
     super('El código de bicicleta ya está registrado');
   }
 }
+
+export class HistorialEstanciasInvalidoError extends DomainError {
+  constructor(bicicletaId: string) {
+    super(
+      `El historial de la bicicleta ${bicicletaId} solo puede tener abierta la última estancia`,
+    );
+  }
+}

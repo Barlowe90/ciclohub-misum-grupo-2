@@ -15,6 +15,17 @@ export class EstanciaBicicleta {
     readonly periodo: Periodo,
   ) {}
 
+  static reconstruir(
+    estacionId: string,
+    periodo: Periodo,
+  ): Either<DatoObligatorioError, EstanciaBicicleta> {
+    if (typeof estacionId !== 'string' || estacionId.trim() === '') {
+      return left(new DatoObligatorioError('estacionId'));
+    }
+
+    return right(new EstanciaBicicleta(estacionId.trim(), periodo));
+  }
+
   static iniciar(
     estacionId: string,
     inicio: Date,
@@ -32,6 +43,18 @@ export class EstanciaBicicleta {
 
   estaAbierta(): boolean {
     return this.periodo.estaAbierto();
+  }
+
+  cerrar(fin: Date): Either<PeriodoInvalidoError, EstanciaBicicleta> {
+    try {
+      const periodoCerrado = this.periodo.cerrar(fin);
+      return right(new EstanciaBicicleta(this.estacionId, periodoCerrado));
+    } catch (error) {
+      if (error instanceof PeriodoInvalidoError) {
+        return left(error);
+      }
+      throw error;
+    }
   }
 
   equals(otra: EstanciaBicicleta): boolean {
