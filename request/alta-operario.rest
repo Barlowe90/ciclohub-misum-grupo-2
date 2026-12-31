@@ -1,0 +1,70 @@
+# SCRUM-17: Dar de alta a un operario.
+# Crear anteriormente un gestor activo en activar-gestor.rest
+
+@baseUrl = http://localhost:8080/api
+@tokenGestor = pega-aqui-el-token
+@email = luis@example.com
+
+### SCRUM-17 - Alta correcta (201)
+POST {{baseUrl}}/operarios
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{
+  "nombre": "Luis Pérez Gil",
+  "email": "{{email}}",
+  "password": "contrasena-inicial"
+}
+
+### SCRUM-17 - Email ya registrado: repetir la petición (409)
+POST {{baseUrl}}/operarios
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{
+  "nombre": "Luis Pérez Gil",
+  "email": "{{email}}",
+  "password": "contrasena-inicial"
+}
+
+### SCRUM-17 - Datos incompletos: falta el email (400)
+POST {{baseUrl}}/operarios
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{
+  "nombre": "Luis Pérez Gil",
+  "password": "contrasena-inicial"
+}
+
+### SCRUM-17 - Email no válido (400)
+POST {{baseUrl}}/operarios
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{
+  "nombre": "Luis Pérez Gil",
+  "email": "luis@",
+  "password": "contrasena-inicial"
+}
+
+### SCRUM-17 - Contraseña demasiado corta (400)
+POST {{baseUrl}}/operarios
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{
+  "nombre": "Luis Pérez Gil",
+  "email": "{{email}}",
+  "password": "corta"
+}
+
+### SCRUM-17 - Sin autenticación (401)
+POST {{baseUrl}}/operarios
+Content-Type: application/json
+
+{
+  "nombre": "Luis Pérez Gil",
+  "email": "{{email}}",
+  "password": "contrasena-inicial"
+}

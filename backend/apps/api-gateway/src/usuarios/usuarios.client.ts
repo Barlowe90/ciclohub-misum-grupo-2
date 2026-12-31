@@ -7,6 +7,7 @@ type RutaUsuarios =
   | '/gestores'
   | '/gestores/activar'
   | `/gestores/${string}`
+  | '/operarios'
   | '/codigos-activacion'
   | '/clientes/baja';
 
