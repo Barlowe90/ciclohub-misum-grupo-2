@@ -160,6 +160,110 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+
+  /bicicletas/{bicicletaId}/baja:
+    patch:
+      tags:
+        - Bicicletas
+      summary: Dar de baja una bicicleta
+      operationId: bajaBicicleta
+      description: |
+        Da de baja una bicicleta perteneciente al gestor autenticado.
+
+        Se registra la fecha y el motivo de baja, y la bicicleta
+        pasa al estado BAJA.
+
+        Si la bicicleta se encuentra en una estación, se cierra
+        su estancia y se libera su punto de anclaje en una única
+        transacción.
+
+        Requiere autenticación mediante JWT y rol GESTOR.
+
+        Historia de usuario: SCRUM-16.
+
+      security:
+        - bearerAuth: []
+
+      parameters:
+        - name: bicicletaId
+          in: path
+          required: true
+          description: Identificador de la bicicleta.
+          schema:
+            type: string
+            format: uuid
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BajaBicicletaRequest'
+            example:
+              motivo: Cuadro dañado sin posibilidad de reparación
+
+      responses:
+        '200':
+          description: Bicicleta dada de baja correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BajaBicicletaResultado'
+              example:
+                id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                estado: BAJA
+                fechaBaja: '2026-12-31T10:00:00.000Z'
+                motivoBaja: Cuadro dañado sin posibilidad de reparación
+
+        '400':
+          description: Identificador inválido o motivo de baja incorrecto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '401':
+          description: Token ausente, inválido o caducado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '403':
+          description: El usuario no tiene permisos de gestor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '404':
+          description: Bicicleta inexistente o perteneciente a otro gestor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '409':
+          description: No se cumplen las condiciones para dar de baja la bicicleta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '500':
+          description: Error interno durante la baja
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        '502':
+          description: El microservicio de flota no responde
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -251,3 +355,41 @@ components:
 
         error:
           type: string
+
+    BajaBicicletaRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - motivo
+      properties:
+        motivo:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: '\S'
+          description: Motivo por el que se retira la bicicleta del servicio.
+
+    BajaBicicletaResultado:
+      type: object
+      required:
+        - id
+        - estado
+        - fechaBaja
+        - motivoBaja
+      properties:
+        id:
+          type: string
+          format: uuid
+
+        estado:
+          type: string
+          enum:
+            - BAJA
+
+        fechaBaja:
+          type: string
+          format: date-time
+
+        motivoBaja:
+          type: string
+          maxLength: 255

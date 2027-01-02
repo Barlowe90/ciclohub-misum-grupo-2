@@ -1,6 +1,6 @@
 import { BadGatewayException, Injectable } from '@nestjs/common';
 
-type RutaFlota = '/estaciones' | '/bicicletas';
+type RutaFlota = '/estaciones' | '/bicicletas' | `/bicicletas/${string}/baja`;
 
 export interface RespuestaFlota {
   status: number;
@@ -11,7 +11,20 @@ export interface RespuestaFlota {
 export class FlotaClient {
   private readonly baseUrl = process.env.FLOTA_BASE_URL ?? 'http://localhost:3002';
 
-  async post(ruta: RutaFlota, body: unknown, authorization?: string): Promise<RespuestaFlota> {
+  post(ruta: RutaFlota, body: unknown, authorization?: string): Promise<RespuestaFlota> {
+    return this.enviar('POST', ruta, JSON.stringify(body ?? {}), authorization);
+  }
+
+  patch(ruta: RutaFlota, body: unknown, authorization?: string): Promise<RespuestaFlota> {
+    return this.enviar('PATCH', ruta, JSON.stringify(body ?? {}), authorization);
+  }
+
+  private async enviar(
+    method: 'POST' | 'PATCH',
+    ruta: RutaFlota,
+    body: string,
+    authorization?: string,
+  ): Promise<RespuestaFlota> {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
@@ -22,9 +35,9 @@ export class FlotaClient {
 
     try {
       const respuesta = await fetch(`${this.baseUrl}${ruta}`, {
-        method: 'POST',
+        method,
         headers,
-        body: JSON.stringify(body ?? {}),
+        body,
         signal: AbortSignal.timeout(5000),
         redirect: 'error',
       });

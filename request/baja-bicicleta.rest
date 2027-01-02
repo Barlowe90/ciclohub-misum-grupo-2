@@ -1,0 +1,65 @@
+@baseUrl = http://127.0.0.1:18080
+@tokenGestor = TOKEN_GESTOR
+@tokenOtroGestor = TOKEN_OTRO_GESTOR
+@bicicletaId = BICICLETA_ID
+@bicicletaInexistente = 550e8400-e29b-41d4-a716-446655449999
+
+### Motivo ausente (400)
+PATCH {{baseUrl}}/bicicletas/{{bicicletaId}}/baja
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{}
+
+### Motivo vacío (400)
+PATCH {{baseUrl}}/bicicletas/{{bicicletaId}}/baja
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "motivo": ""
+}
+
+### Bicicleta ajena (404)
+PATCH {{baseUrl}}/bicicletas/{{bicicletaId}}/baja
+Authorization: Bearer {{tokenOtroGestor}}
+Content-Type: application/json
+
+{
+  "motivo": "Cuadro dañado"
+}
+
+### Bicicleta inexistente (404)
+PATCH {{baseUrl}}/bicicletas/{{bicicletaInexistente}}/baja
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "motivo": "Cuadro dañado"
+}
+
+### Sin autenticación (401)
+PATCH {{baseUrl}}/bicicletas/{{bicicletaId}}/baja
+Content-Type: application/json
+
+{
+  "motivo": "Cuadro dañado"
+}
+
+### Baja válida (200)
+PATCH {{baseUrl}}/bicicletas/{{bicicletaId}}/baja
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "motivo": "Cuadro dañado"
+}
+
+### Bicicleta ya dada de baja (409)
+PATCH {{baseUrl}}/bicicletas/{{bicicletaId}}/baja
+Authorization: Bearer {{tokenGestor}}
+Content-Type: application/json
+
+{
+  "motivo": "Otro motivo"
+}

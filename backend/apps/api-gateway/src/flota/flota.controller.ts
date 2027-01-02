@@ -1,4 +1,4 @@
-import { Body, Controller, Headers, Post, Res } from '@nestjs/common';
+import { Body, Controller, Headers, Post, Res, Param, ParseUUIDPipe, Patch } from '@nestjs/common';
 import type { Response } from 'express';
 import { FlotaClient } from './flota.client';
 
@@ -25,6 +25,23 @@ export class FlotaController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<unknown> {
     const resultado = await this.flotaClient.post('/bicicletas', body, authorization);
+
+    response.status(resultado.status);
+    return resultado.body;
+  }
+
+  @Patch('bicicletas/:bicicletaId/baja')
+  async bajaBicicleta(
+    @Param('bicicletaId', ParseUUIDPipe) bicicletaId: string,
+    @Body() body: unknown,
+    @Headers('authorization') authorization: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<unknown> {
+    const resultado = await this.flotaClient.patch(
+      `/bicicletas/${encodeURIComponent(bicicletaId)}/baja`,
+      body,
+      authorization,
+    );
 
     response.status(resultado.status);
     return resultado.body;

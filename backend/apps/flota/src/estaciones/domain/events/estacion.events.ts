@@ -37,3 +37,16 @@ export class EstacionLlena extends DomainEvent {
     super(agregadoId, ocurridoEn);
   }
 }
+
+export class BicicletaDesanclada extends DomainEvent {
+  readonly nombre = 'flota.estacion.bicicleta-desanclada';
+
+  constructor(
+    agregadoId: string,
+    ocurridoEn: Date,
+    readonly bicicletaId: string,
+    readonly anclajeId: string,
+  ) {
+    super(agregadoId, ocurridoEn);
+  }
+}

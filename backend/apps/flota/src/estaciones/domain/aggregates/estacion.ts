@@ -10,11 +10,17 @@ import {
 import { ErrorOcuparAnclaje, PuntoAnclaje } from '../entities/punto-anclaje';
 import { EstadoEstacion } from '../enums/estado-estacion';
 import {
+  BicicletaNoAncladaError,
   BicicletaYaAncladaError,
   CapacidadInvalidaError,
   EstacionSinAnclajesLibresError,
 } from '../errors/estacion.errors';
-import { BicicletaAnclada, EstacionLlena, EstacionRegistrada } from '../events/estacion.events';
+import {
+  BicicletaAnclada,
+  BicicletaDesanclada,
+  EstacionLlena,
+  EstacionRegistrada,
+} from '../events/estacion.events';
 import { Coordenadas } from '../value-objects/coordenadas';
 
 export type ErrorRegistrarEstacion = DatoObligatorioError | CapacidadInvalidaError;
@@ -23,6 +29,8 @@ export type ErrorAnclarBicicleta =
   | BicicletaYaAncladaError
   | EstacionSinAnclajesLibresError
   | ErrorOcuparAnclaje;
+
+export type ErrorDesanclarBicicleta = TransicionInvalidaError | BicicletaNoAncladaError;
 
 export interface EstacionProps {
   id: string;
@@ -129,6 +137,34 @@ export class Estacion extends AggregateRoot {
 
     if (this.estaLlena()) {
       this.registrar(new EstacionLlena(this.id, ahora, this.gestorId));
+    }
+
+    return right(undefined);
+  }
+
+  desanclar(bicicletaId: string, ahora: Date): Either<ErrorDesanclarBicicleta, void> {
+    const estado = this.exigirNoBaja('desanclar una bicicleta');
+
+    if (estado.isLeft()) {
+      return left(estado.value);
+    }
+
+    const anclaje = this.props.puntosAnclaje.find((p) => p.bicicletaId === bicicletaId);
+
+    if (!anclaje) {
+      return left(new BicicletaNoAncladaError(bicicletaId));
+    }
+
+    anclaje.liberar();
+
+    this.registrar(new BicicletaDesanclada(this.id, ahora, bicicletaId, anclaje.id));
+
+    return right(undefined);
+  }
+
+  private exigirNoBaja(operacion: string): Either<TransicionInvalidaError, void> {
+    if (this.estado === EstadoEstacion.BAJA) {
+      return left(new TransicionInvalidaError('Estacion', this.estado, operacion));
     }
 
     return right(undefined);

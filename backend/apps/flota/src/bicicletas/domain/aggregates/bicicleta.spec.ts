@@ -78,4 +78,46 @@ describe('Bicicleta', () => {
       expect(resultado.value).toBeInstanceOf(PeriodoInvalidoError);
     });
   });
+
+  describe('Baja de bicicleta (SCRUM-16)', () => {
+    const fechaBaja = new Date('2026-12-31T10:00:00Z');
+    const motivo = 'Cuadro dañado';
+
+    it('da de baja una bicicleta y registra la fecha y el motivo', () => {
+      const bicicleta = crearBicicleta();
+
+      const resultado = bicicleta.darDeBaja(motivo, fechaBaja);
+
+      expect(resultado.isRight()).toBe(true);
+      expect(bicicleta.estado).toBe(EstadoBicicleta.BAJA);
+      expect(bicicleta.fechaBaja).toEqual(fechaBaja);
+      expect(bicicleta.motivoBaja).toBe(motivo);
+    });
+
+    it.each(['', '   '])('rechaza la baja con motivo inválido: "%s"', (motivoInvalido) => {
+      const bicicleta = crearBicicleta();
+
+      const resultado = bicicleta.darDeBaja(motivoInvalido, fechaBaja);
+
+      expect(resultado.isLeft()).toBe(true);
+      expect(bicicleta.estado).toBe('DISPONIBLE');
+      expect(bicicleta.fechaBaja).toBeUndefined();
+      expect(bicicleta.motivoBaja).toBeUndefined();
+    });
+
+    it('rechaza una segunda baja y conserva los datos originales', () => {
+      const bicicleta = crearBicicleta();
+
+      const primeraBaja = bicicleta.darDeBaja(motivo, fechaBaja);
+
+      expect(primeraBaja.isRight()).toBe(true);
+
+      const segundaBaja = bicicleta.darDeBaja('Otro motivo', new Date('2026-12-31T12:00:00Z'));
+
+      expect(segundaBaja.isLeft()).toBe(true);
+      expect(bicicleta.estado).toBe(EstadoBicicleta.BAJA);
+      expect(bicicleta.fechaBaja).toEqual(fechaBaja);
+      expect(bicicleta.motivoBaja).toBe(motivo);
+    });
+  });
 });
