@@ -29,6 +29,7 @@ module.exports = {
           success: "#2f8f62",
           warning: "#c67a32",
           error: "#a94442",
+          "error-content": "#ffffff",
         },
       },
       {

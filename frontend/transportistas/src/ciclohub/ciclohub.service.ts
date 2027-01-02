@@ -4,7 +4,12 @@ import { config } from '../config';
 import { Either, left, right } from '../common/either';
 import { CicloHubError } from './ciclohub.errors';
 import { toStation } from './ciclohub.mapper';
-import { Station } from './ciclohub.types';
+import { Bicycle, Station } from './ciclohub.types';
+
+const BICICLETAS_FALLIDA: CicloHubError = {
+  tipo: 'CONSULTA_BICICLETAS_FALLIDA',
+  mensaje: 'No se han podido consultar las bicicletas.',
+};
 
 @Injectable()
 export class CicloHubService {
@@ -39,17 +44,59 @@ export class CicloHubService {
 
       return right(stations);
     } catch (error: unknown) {
-      if (axios.isAxiosError(error) && !error.response) {
-        return left({
-          tipo: 'CICLOHUB_NO_DISPONIBLE',
-          mensaje: 'No se puede conectar con CicloHub.',
-        });
-      }
-
-      return left({
-        tipo: 'CONSULTA_ESTACIONES_FALLIDA',
-        mensaje: 'No se han podido consultar las estaciones.',
-      });
+      return left(
+        this.errorDeConsulta(error, {
+          tipo: 'CONSULTA_ESTACIONES_FALLIDA',
+          mensaje: 'No se han podido consultar las estaciones.',
+        }),
+      );
     }
+  }
+
+  async getStation(id: string): Promise<Either<CicloHubError, Station>> {
+    try {
+      const { data } = await this.http.get<unknown>(`/stations/${encodeURIComponent(id)}`);
+      return toStation(data);
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error) && error.response?.status === 404) {
+        return left({ tipo: 'ESTACION_NO_ENCONTRADA', mensaje: 'La estación no existe.' });
+      }
+      return left(
+        this.errorDeConsulta(error, {
+          tipo: 'CONSULTA_ESTACIONES_FALLIDA',
+          mensaje: 'No se ha podido consultar la estación.',
+        }),
+      );
+    }
+  }
+
+  async getStationBicycles(stationId: string): Promise<Either<CicloHubError, Bicycle[]>> {
+    try {
+      const { data } = await this.http.get<Bicycle[]>(
+        `/stations/${encodeURIComponent(stationId)}/bicycles`,
+      );
+      return right(data);
+    } catch (error: unknown) {
+      return left(this.errorDeConsulta(error, BICICLETAS_FALLIDA));
+    }
+  }
+
+  async getBicycles(ids: string[]): Promise<Either<CicloHubError, Bicycle[]>> {
+    try {
+      const respuestas = await Promise.all(
+        ids.map((id) => this.http.get<Bicycle>(`/bicycles/${id}`)),
+      );
+      return right(respuestas.map((respuesta) => respuesta.data));
+    } catch (error: unknown) {
+      return left(this.errorDeConsulta(error, BICICLETAS_FALLIDA));
+    }
+  }
+
+  /** Distingue si CicloHub no responde o si responde con un error. */
+  private errorDeConsulta(error: unknown, fallo: CicloHubError): CicloHubError {
+    if (axios.isAxiosError(error) && !error.response) {
+      return { tipo: 'CICLOHUB_NO_DISPONIBLE', mensaje: 'No se puede conectar con CicloHub.' };
+    }
+    return fallo;
   }
 }

@@ -1,0 +1,88 @@
+<section aria-labelledby='station-title'>
+
+  <a class='link-hover text-sm opacity-70' href='/estaciones'>← Volver a estaciones</a>
+
+  {{#if error}}
+
+    <h1 id='station-title' class='mb-6 mt-2 text-3xl font-black md:text-4xl'>
+      Detalle de la estación
+    </h1>
+    <div role='alert' class='alert alert-warning'>
+      <span>{{error}}</span>
+    </div>
+
+  {{else}}
+
+    <header class='mb-6 mt-2'>
+      <h1 id='station-title' class='text-3xl font-black md:text-4xl'>{{station.nombre}}</h1>
+      <p class='mt-1 text-sm opacity-70'>{{station.direccion}}</p>
+      <div class='mt-3 flex flex-wrap gap-2'>
+        <span class='badge {{availabilityBadge station.disponibilidad}}'>
+          {{availabilityLabel station.disponibilidad}}
+        </span>
+        <span class='badge badge-outline {{#if station.subscribed}}badge-primary{{/if}}'>
+          {{#if station.subscribed}}Inscrito{{else}}No inscrito{{/if}}
+        </span>
+        {{#unless station.operativa}}
+          <span class='badge badge-error'>Fuera de servicio</span>
+        {{/unless}}
+      </div>
+    </header>
+
+    <div class='mb-4 grid gap-4 md:grid-cols-2'>
+      <article class='card bg-base-100 shadow-sm'>
+        <div class='card-body gap-3 p-5'>
+          <h2 class='card-title text-lg'>Estado</h2>
+          <dl class='grid grid-cols-3 gap-2 text-center'>
+            <div>
+              <dt class='text-xs opacity-70'>Bicis disponibles</dt>
+              <dd class='text-2xl font-bold'>{{station.bicisDisponibles}}</dd>
+            </div>
+            <div>
+              <dt class='text-xs opacity-70'>Huecos libres</dt>
+              <dd class='text-2xl font-bold'>{{station.huecosLibres}}</dd>
+            </div>
+            <div>
+              <dt class='text-xs opacity-70'>Capacidad</dt>
+              <dd class='text-2xl font-bold'>{{station.capacidad}}</dd>
+            </div>
+          </dl>
+        </div>
+      </article>
+
+      <article class='card bg-base-100 shadow-sm'>
+        <div class='card-body gap-3 p-5'>
+          <h2 class='card-title text-lg'>Operaciones</h2>
+          {{> operation nombre='Recoger bicicletas' motivo=motivoNoRecoger}}
+          {{> operation nombre='Depositar bicicletas' motivo=motivoNoDepositar}}
+        </div>
+      </article>
+    </div>
+
+    <div class='grid gap-4 md:grid-cols-2 md:items-start'>
+      <article class='card bg-base-100 shadow-sm'>
+        <div class='card-body gap-3 p-5'>
+          <h2 class='card-title text-lg'>Bicicletas de la estación</h2>
+          {{#if bicycles.length}}
+            {{> bicycles bicycles=bicycles}}
+          {{else}}
+            <p class='text-sm opacity-70'>No hay bicicletas en esta estación.</p>
+          {{/if}}
+        </div>
+      </article>
+
+      <article class='card bg-base-100 shadow-sm'>
+        <div class='card-body gap-3 p-5'>
+          <h2 class='card-title text-lg'>Mis bicicletas en tránsito</h2>
+          {{#if enTransito.length}}
+            {{> bicycles bicycles=enTransito}}
+          {{else}}
+            <p class='text-sm opacity-70'>No tienes bicicletas en tránsito.</p>
+          {{/if}}
+        </div>
+      </article>
+    </div>
+
+  {{/if}}
+
+</section>

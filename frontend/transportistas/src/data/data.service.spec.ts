@@ -179,4 +179,16 @@ describe('DataService', () => {
       });
     });
   });
+
+  it('consulta las bicicletas en tránsito de un transportista', async () => {
+    const enTransito = [{ id: 'b-1', transportistaId: 't-1', bicycleId: 'BK-1' }];
+    get.mockResolvedValue({ data: enTransito });
+
+    const resultado = await service.bicisEnTransito('t-1');
+
+    expect(resultado.value).toEqual(enTransito);
+    expect(get).toHaveBeenCalledWith('/bicisEnTransito', {
+      params: { _where: '{"transportistaId":{"eq":"t-1"}}' },
+    });
+  });
 });

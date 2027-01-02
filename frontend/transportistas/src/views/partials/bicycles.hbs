@@ -1,0 +1,13 @@
+<ul class='divide-y divide-base-200'>
+  {{#each bicycles}}
+    <li class='flex items-center justify-between gap-3 py-3'>
+      <div>
+        <p class='font-semibold'>{{id}}</p>
+        <p class='text-sm opacity-70'>{{modelo}}</p>
+      </div>
+      <span class='badge {{#if (eq estado "DISPONIBLE")}}badge-success{{else}}badge-ghost{{/if}}'>
+        {{bikeStatus estado}}
+      </span>
+    </li>
+  {{/each}}
+</ul>

@@ -11,3 +11,9 @@ export interface Station {
   disponibilidad: StationAvailability;
   operativa: boolean;
 }
+
+export interface Bicycle {
+  id: string;
+  modelo: string;
+  estado: string;
+}
