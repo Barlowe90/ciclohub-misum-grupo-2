@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { CicloHubService } from '../ciclohub/ciclohub.service';
-import { BICYCLE_STATES } from '../ciclohub/ciclohub.types';
-import { Either, left } from '../common/either';
+import { Bicycle, BICYCLE_STATES } from '../ciclohub/ciclohub.types';
+import { Either, left, right } from '../common/either';
 import { DataService } from '../data/data.service';
 import { BiciEnTransito } from '../data/models';
 import { TransfersError } from './transfers.errors';
@@ -49,7 +49,7 @@ export class TransfersService {
     transportistaId: string,
     stationId: string,
     bicycleId: string,
-  ): Promise<Either<TransfersError, unknown>> {
+  ): Promise<Either<TransfersError, Bicycle>> {
     const inscripciones = await this.data.inscripciones(transportistaId);
 
     if (inscripciones.isLeft()) {
@@ -95,7 +95,7 @@ export class TransfersService {
       });
     }
 
-    return bicycles;
+    return right(bicycle);
   }
 
   /** Compensación: si no se pudo guardar en la lista, la bicicleta vuelve a su estación. */
