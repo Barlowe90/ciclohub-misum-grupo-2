@@ -1,4 +1,4 @@
-<section aria-labelledby='station-title'>
+<section id='station-detail' data-station-id='{{station.id}}' aria-labelledby='station-title'>
 
   <a class='link-hover text-sm opacity-70' href='/estaciones'>← Volver a estaciones</a>
 
@@ -64,7 +64,7 @@
         <div class='card-body gap-3 p-5'>
           <h2 class='card-title text-lg'>Bicicletas de la estación</h2>
           {{#if bicycles.length}}
-            {{> bicycles bicycles=bicycles}}
+            {{> bicycles bicycles=bicycles recogida=true motivo=motivoNoRecoger}}
           {{else}}
             <p class='text-sm opacity-70'>No hay bicicletas en esta estación.</p>
           {{/if}}
@@ -86,3 +86,5 @@
   {{/if}}
 
 </section>
+
+<script src='/js/station-detail.js' defer></script>

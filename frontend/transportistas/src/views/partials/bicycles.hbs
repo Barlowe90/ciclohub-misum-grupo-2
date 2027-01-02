@@ -1,13 +1,28 @@
 <ul class='divide-y divide-base-200'>
   {{#each bicycles}}
-    <li class='flex items-center justify-between gap-3 py-3'>
+    <li class='flex items-center justify-between gap-3 py-3' data-bicycle-id='{{id}}'>
       <div>
         <p class='font-semibold'>{{id}}</p>
         <p class='text-sm opacity-70'>{{modelo}}</p>
       </div>
-      <span class='badge {{#if (eq estado "DISPONIBLE")}}badge-success{{else}}badge-ghost{{/if}}'>
-        {{bikeStatus estado}}
-      </span>
+      <div class='flex items-center gap-3'>
+        <span class='badge {{#if (eq estado "DISPONIBLE")}}badge-success{{else}}badge-ghost{{/if}}'>
+          {{bikeStatus estado}}
+        </span>
+        {{#if ../recogida}}
+          {{#if (eq estado "DISPONIBLE")}}
+            <button
+              type='button'
+              class='btn btn-primary btn-sm'
+              data-action='collect'
+              aria-label='Recoger la bicicleta {{id}}'
+              {{#if ../motivo}}disabled{{/if}}
+            >
+              Recoger
+            </button>
+          {{/if}}
+        {{/if}}
+      </div>
     </li>
   {{/each}}
 </ul>
