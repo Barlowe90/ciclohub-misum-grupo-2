@@ -39,3 +39,16 @@ Cookie: {{cookie}}
 POST {{baseUrl}}/estaciones/2/inscripcion
 Accept: application/json
 Cookie: {{cookie}}
+
+### CP-09: Recoger una bicicleta tras inscribirse en la estación 1 (201, al repetirla: 404)
+POST {{baseUrl}}/estaciones/1/bicicletas/BK-001/recogida
+Accept: application/json
+Cookie: {{cookie}}
+
+### CP-10: Recoger una bicicleta de una estación sin inscripción (403)
+POST {{baseUrl}}/estaciones/3/bicicletas/BK-013/recogida
+Accept: application/json
+Cookie: {{cookie}}
+
+### CP-11: Verificar las bicicletas en tránsito de la base de datos de pruebas
+GET {{dataUrl}}/bicisEnTransito
