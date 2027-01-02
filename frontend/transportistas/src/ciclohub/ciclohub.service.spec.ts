@@ -170,4 +170,63 @@ describe('CicloHubService', () => {
       mensaje: 'No se han podido consultar las estaciones.',
     });
   });
+
+  describe('detalle de una estación', () => {
+    const bici = { id: 'BK-1', modelo: 'Urbana', estado: 'DISPONIBLE' };
+
+    const errorHttp = (status: number) => {
+      const error = new AxiosError(`Error ${status}`);
+      error.response = { status } as AxiosResponse;
+      return error;
+    };
+
+    it('consulta una estación por su id', async () => {
+      get.mockResolvedValue({ data: estacion });
+
+      const resultado = await service.getStation('1');
+
+      expect(get).toHaveBeenCalledWith('/stations/1');
+      expect(resultado.value).toMatchObject({ id: '1', huecosLibres: 6 });
+    });
+
+    it.each([
+      [404, 'ESTACION_NO_ENCONTRADA'],
+      [500, 'CONSULTA_ESTACIONES_FALLIDA'],
+    ])('traduce el error %s al consultar la estación', async (status, tipo) => {
+      get.mockRejectedValue(errorHttp(status));
+
+      const resultado = await service.getStation('1');
+
+      expect(resultado.value).toMatchObject({ tipo });
+    });
+
+    it('consulta las bicicletas de la estación', async () => {
+      get.mockResolvedValue({ data: [bici] });
+
+      const resultado = await service.getStationBicycles('1');
+
+      expect(get).toHaveBeenCalledWith('/stations/1/bicycles');
+      expect(resultado.value).toEqual([bici]);
+    });
+
+    it('consulta cada bicicleta por su identificador', async () => {
+      get.mockResolvedValueOnce({ data: bici });
+      get.mockResolvedValueOnce({ data: { ...bici, id: 'BK-2' } });
+
+      const resultado = await service.getBicycles(['BK-1', 'BK-2']);
+
+      expect(get.mock.calls).toEqual([['/bicycles/BK-1'], ['/bicycles/BK-2']]);
+      expect(resultado.value).toEqual([bici, { ...bici, id: 'BK-2' }]);
+    });
+
+    it('devuelve un error si falla la consulta de bicicletas', async () => {
+      get.mockRejectedValue(errorHttp(500));
+
+      const deEstacion = await service.getStationBicycles('1');
+      const porId = await service.getBicycles(['BK-1']);
+
+      expect(deEstacion.value).toMatchObject({ tipo: 'CONSULTA_BICICLETAS_FALLIDA' });
+      expect(porId.value).toMatchObject({ tipo: 'CONSULTA_BICICLETAS_FALLIDA' });
+    });
+  });
 });

@@ -8,6 +8,10 @@ export type DataError =
       mensaje: string;
     }
   | {
+      tipo: 'CONSULTA_TRANSITO_FALLIDA';
+      mensaje: string;
+    }
+  | {
       tipo: 'GUARDADO_INSCRIPCION_FALLIDO';
       mensaje: string;
     }

@@ -3,7 +3,7 @@ import { CicloHubService } from '../ciclohub/ciclohub.service';
 import { DataService } from '../data/data.service';
 import { Either, left, right } from '../common/either';
 import { StationsError } from './stations.errors';
-import { StationsList } from './stations.types';
+import { StationDetail, StationsList, StationWithSubscription } from './stations.types';
 import { Inscripcion } from '../data/models';
 
 @Injectable()
@@ -38,6 +38,50 @@ export class StationsService {
     return right({
       stations,
       subscribedCount: stations.filter((station) => station.subscribed).length,
+    });
+  }
+
+  async detail(
+    transportistaId: string,
+    stationId: string,
+  ): Promise<Either<StationsError, StationDetail>> {
+    const [inscripciones, estacion, bicycles, transito] = await Promise.all([
+      this.data.inscripciones(transportistaId),
+      this.cicloHub.getStation(stationId),
+      this.cicloHub.getStationBicycles(stationId),
+      this.data.bicisEnTransito(transportistaId),
+    ]);
+    if (inscripciones.isLeft()) {
+      return left(inscripciones.value);
+    }
+    if (estacion.isLeft()) {
+      return left(estacion.value);
+    }
+    if (bicycles.isLeft()) {
+      return left(bicycles.value);
+    }
+    if (transito.isLeft()) {
+      return left(transito.value);
+    }
+
+    const enTransito = await this.cicloHub.getBicycles(
+      transito.value.map((item) => item.bicycleId),
+    );
+    if (enTransito.isLeft()) {
+      return left(enTransito.value);
+    }
+
+    const station = {
+      ...estacion.value,
+      subscribed: inscripciones.value.some((item) => item.stationId === stationId),
+    };
+
+    return right({
+      station,
+      bicycles: bicycles.value,
+      enTransito: enTransito.value,
+      motivoNoRecoger: motivoNoRecoger(station),
+      motivoNoDepositar: motivoNoDepositar(station, enTransito.value.length),
     });
   }
 
@@ -86,4 +130,33 @@ export class StationsService {
 
     return this.data.borrarInscripcion(inscripcion.id);
   }
+}
+
+function motivoNoRecoger(station: StationWithSubscription): string | null {
+  if (!station.subscribed) {
+    return 'No estás inscrito en esta estación.';
+  }
+  if (!station.operativa) {
+    return 'La estación no está operativa.';
+  }
+  if (station.bicisDisponibles === 0) {
+    return 'No hay bicicletas disponibles.';
+  }
+  return null;
+}
+
+function motivoNoDepositar(station: StationWithSubscription, enTransito: number): string | null {
+  if (!station.subscribed) {
+    return 'No estás inscrito en esta estación.';
+  }
+  if (!station.operativa) {
+    return 'La estación no está operativa.';
+  }
+  if (station.huecosLibres === 0) {
+    return 'No hay huecos libres.';
+  }
+  if (enTransito === 0) {
+    return 'No tienes bicicletas en tránsito.';
+  }
+  return null;
 }

@@ -1,7 +1,7 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import axios, { AxiosInstance } from 'axios';
 import { config } from '../config';
-import { Collection, Transportista, Inscripcion } from './models';
+import { BiciEnTransito, Collection, Transportista, Inscripcion } from './models';
 import { Either, left, right } from '../common/either';
 import { DataError } from './data.errors';
 
@@ -112,5 +112,20 @@ export class DataService {
       tipo: 'BORRADO_INSCRIPCION_FALLIDO',
       mensaje: 'No se ha podido guardar la desinscripción.',
     });
+  }
+
+  // --- Bicicletas en tránsito -----------------------------------------------
+
+  bicisEnTransito(transportistaId: string): Promise<Either<DataError, BiciEnTransito[]>> {
+    return this.intentar(
+      () =>
+        this.http.get<BiciEnTransito[]>('/bicisEnTransito', {
+          params: this.buildParams({ transportistaId }),
+        }),
+      {
+        tipo: 'CONSULTA_TRANSITO_FALLIDA',
+        mensaje: 'No se han podido consultar tus bicicletas en tránsito.',
+      },
+    );
   }
 }

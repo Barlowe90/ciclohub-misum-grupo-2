@@ -1,0 +1,9 @@
+<div class='flex items-start justify-between gap-3'>
+  <div>
+    <h3 class='font-semibold'>{{nombre}}</h3>
+    {{#if motivo}}<p class='text-sm opacity-70'>{{motivo}}</p>{{/if}}
+  </div>
+  <span class='badge {{#if motivo}}badge-error{{else}}badge-success{{/if}} whitespace-nowrap'>
+    {{#if motivo}}No disponible{{else}}Disponible{{/if}}
+  </span>
+</div>

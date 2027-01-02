@@ -45,6 +45,27 @@ export class StationsController {
     });
   }
 
+  @Get(':id')
+  async detail(
+    @Param('id') stationId: string,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
+    const view = { title: 'Detalle de la estación', nav: 'estaciones' };
+    const result = await this.stationsService.detail(req.session.transportistaId!, stationId);
+    if (result.isLeft()) {
+      const error = result.value;
+      return res
+        .status(HTTP_STATUS[error.tipo])
+        .render('stations/detail', { ...view, error: error.mensaje });
+    }
+    return res.render('stations/detail', {
+      ...view,
+      title: result.value.station.nombre,
+      ...result.value,
+    });
+  }
+
   @Post(':id/inscripcion')
   async subscribe(
     @Param('id') stationId: string,

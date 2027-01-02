@@ -1,5 +1,5 @@
 import { CicloHubService } from '../ciclohub/ciclohub.service';
-import { Station } from '../ciclohub/ciclohub.types';
+import { Bicycle, Station } from '../ciclohub/ciclohub.types';
 import { left, right } from '../common/either';
 import { DataService } from '../data/data.service';
 import { Inscripcion } from '../data/models';
@@ -8,9 +8,14 @@ import { StationsService } from './stations.service';
 describe('StationsService', () => {
   let service: StationsService;
   let data: jest.Mocked<
-    Pick<DataService, 'inscripciones' | 'crearInscripcion' | 'borrarInscripcion'>
+    Pick<
+      DataService,
+      'inscripciones' | 'crearInscripcion' | 'borrarInscripcion' | 'bicisEnTransito'
+    >
   >;
-  let cicloHub: jest.Mocked<Pick<CicloHubService, 'getStations'>>;
+  let cicloHub: jest.Mocked<
+    Pick<CicloHubService, 'getStations' | 'getStation' | 'getStationBicycles' | 'getBicycles'>
+  >;
 
   const plaza: Station = {
     id: '1',
@@ -42,8 +47,14 @@ describe('StationsService', () => {
       inscripciones: jest.fn(),
       crearInscripcion: jest.fn(),
       borrarInscripcion: jest.fn(),
+      bicisEnTransito: jest.fn(),
     };
-    cicloHub = { getStations: jest.fn() };
+    cicloHub = {
+      getStations: jest.fn(),
+      getStation: jest.fn(),
+      getStationBicycles: jest.fn(),
+      getBicycles: jest.fn(),
+    };
 
     data.inscripciones.mockResolvedValue(right([inscripcion]));
     data.borrarInscripcion.mockResolvedValue(right({}));
@@ -253,6 +264,112 @@ describe('StationsService', () => {
 
       expect(resultado.isLeft()).toBe(true);
       expect(resultado.value).toEqual(error);
+    });
+  });
+
+  describe('detail', () => {
+    const bici: Bicycle = { id: 'BK-1', modelo: 'Urbana', estado: 'DISPONIBLE' };
+    const enTransito: Bicycle = { id: 'BK-9', modelo: 'Plegable', estado: 'EN_TRANSITO' };
+
+    beforeEach(() => {
+      cicloHub.getStation.mockResolvedValue(right(plaza));
+      cicloHub.getStationBicycles.mockResolvedValue(right([bici]));
+      cicloHub.getBicycles.mockResolvedValue(right([enTransito]));
+      data.bicisEnTransito.mockResolvedValue(
+        right([{ id: 'b-1', transportistaId: 't-1', bicycleId: 'BK-9' }]),
+      );
+    });
+
+    it('reúne la estación, sus bicicletas y las que tengo en tránsito', async () => {
+      const resultado = await service.detail('t-1', '1');
+
+      expect(resultado.value).toEqual({
+        station: { ...plaza, subscribed: true },
+        bicycles: [bici],
+        enTransito: [enTransito],
+        motivoNoRecoger: null,
+        motivoNoDepositar: null,
+      });
+      expect(data.bicisEnTransito).toHaveBeenCalledWith('t-1');
+      expect(cicloHub.getBicycles).toHaveBeenCalledWith(['BK-9']);
+    });
+
+    it.each([
+      ['sin bicicletas', { bicisDisponibles: 0 }, 'No hay bicicletas disponibles.', null],
+      ['sin huecos', { huecosLibres: 0 }, null, 'No hay huecos libres.'],
+      [
+        'fuera de servicio',
+        { operativa: false },
+        'La estación no está operativa.',
+        'La estación no está operativa.',
+      ],
+    ])(
+      'indica qué no se puede hacer %s',
+      async (_caso, cambio, motivoNoRecoger, motivoNoDepositar) => {
+        cicloHub.getStation.mockResolvedValue(right({ ...plaza, ...cambio }));
+
+        const resultado = await service.detail('t-1', '1');
+
+        expect(resultado.value).toMatchObject({ motivoNoRecoger, motivoNoDepositar });
+      },
+    );
+
+    it('sin bicicletas en tránsito impide depositar', async () => {
+      data.bicisEnTransito.mockResolvedValue(right([]));
+      cicloHub.getBicycles.mockResolvedValue(right([]));
+
+      const resultado = await service.detail('t-1', '1');
+
+      expect(resultado.value).toMatchObject({
+        motivoNoRecoger: null,
+        motivoNoDepositar: 'No tienes bicicletas en tránsito.',
+      });
+    });
+
+    it('sin inscripción impide recoger y depositar', async () => {
+      data.inscripciones.mockResolvedValue(right([]));
+
+      const resultado = await service.detail('t-1', '1');
+
+      expect(resultado.value).toMatchObject({
+        station: { subscribed: false },
+        motivoNoRecoger: 'No estás inscrito en esta estación.',
+        motivoNoDepositar: 'No estás inscrito en esta estación.',
+      });
+    });
+
+    describe('si falla una consulta', () => {
+      const errorCicloHub = left({
+        tipo: 'CICLOHUB_NO_DISPONIBLE' as const,
+        mensaje: 'Sin conexión.',
+      });
+      const errorDatos = left({
+        tipo: 'SERVIDOR_DATOS_NO_DISPONIBLE' as const,
+        mensaje: 'Sin conexión.',
+      });
+
+      it.each([
+        ['la estación', () => cicloHub.getStation.mockResolvedValue(errorCicloHub)],
+        ['sus bicicletas', () => cicloHub.getStationBicycles.mockResolvedValue(errorCicloHub)],
+        ['mis bicicletas', () => cicloHub.getBicycles.mockResolvedValue(errorCicloHub)],
+      ])('devuelve el error de CicloHub al consultar %s', async (_consulta, preparar) => {
+        preparar();
+
+        const resultado = await service.detail('t-1', '1');
+
+        expect(resultado.value).toBe(errorCicloHub.value);
+      });
+
+      it.each([
+        ['las inscripciones', () => data.inscripciones.mockResolvedValue(errorDatos)],
+        ['el tránsito', () => data.bicisEnTransito.mockResolvedValue(errorDatos)],
+      ])('devuelve el error del servidor de datos al consultar %s', async (_consulta, preparar) => {
+        preparar();
+
+        const resultado = await service.detail('t-1', '1');
+
+        expect(resultado.value).toBe(errorDatos.value);
+      });
     });
   });
 });
