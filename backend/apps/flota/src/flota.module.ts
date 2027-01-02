@@ -1,3 +1,4 @@
+import { KafkaModule } from '@app/kafka';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { EstacionesModule } from './estaciones/estaciones.module';
@@ -20,6 +21,7 @@ import { BicicletasModule } from './bicicletas/bicicletas.module';
         synchronize: process.env.DB_SYNCHRONIZE === 'true',
       }),
     }),
+    KafkaModule.registrar('flota'),
     GestoresModule,
     EstacionesModule,
     BicicletasModule,

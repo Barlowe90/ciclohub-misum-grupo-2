@@ -1,0 +1,73 @@
+# Los tokens deben ser de un gestor con límites de uso y de dos de sus clientes
+@baseUrl = http://localhost:8080/api
+@tokenCliente = token-del-cliente
+@tokenOtroCliente = token-de-otro-cliente
+@tokenGestor = token-del-gestor
+@bicicletaId = id-de-una-bicicleta-disponible
+
+### SCRUM-24 - Solicitar el alquiler (202)
+# @name alquilar
+POST {{baseUrl}}/alquileres
+Content-Type: application/json
+Authorization: Bearer {{tokenCliente}}
+
+{
+  "bicicletaId": "{{bicicletaId}}"
+}
+
+### SCRUM-24 - Consultar el alquiler (200, ACTIVO)
+GET {{baseUrl}}/alquileres/{{alquilar.response.body.$.id}}
+Authorization: Bearer {{tokenCliente}}
+
+### SCRUM-24 - Ya tiene un alquiler activo (409)
+POST {{baseUrl}}/alquileres
+Content-Type: application/json
+Authorization: Bearer {{tokenCliente}}
+
+{
+  "bicicletaId": "{{bicicletaId}}"
+}
+
+### SCRUM-24 - Bicicleta ya alquilada (202)
+# @name alquilarOcupada
+POST {{baseUrl}}/alquileres
+Content-Type: application/json
+Authorization: Bearer {{tokenOtroCliente}}
+
+{
+  "bicicletaId": "{{bicicletaId}}"
+}
+
+### SCRUM-24 - Consultar el alquiler (200, RECHAZADO)
+GET {{baseUrl}}/alquileres/{{alquilarOcupada.response.body.$.id}}
+Authorization: Bearer {{tokenOtroCliente}}
+
+### SCRUM-24 - Alquiler de otro cliente (404)
+GET {{baseUrl}}/alquileres/{{alquilar.response.body.$.id}}
+Authorization: Bearer {{tokenOtroCliente}}
+
+### SCRUM-24 - Identificador no válido (400)
+POST {{baseUrl}}/alquileres
+Content-Type: application/json
+Authorization: Bearer {{tokenCliente}}
+
+{
+  "bicicletaId": "no-es-un-uuid"
+}
+
+### SCRUM-24 - Un gestor no puede alquilar (403)
+POST {{baseUrl}}/alquileres
+Content-Type: application/json
+Authorization: Bearer {{tokenGestor}}
+
+{
+  "bicicletaId": "{{bicicletaId}}"
+}
+
+### SCRUM-24 - Sin autenticación (401)
+POST {{baseUrl}}/alquileres
+Content-Type: application/json
+
+{
+  "bicicletaId": "{{bicicletaId}}"
+}

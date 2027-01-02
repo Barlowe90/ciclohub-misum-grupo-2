@@ -1,4 +1,4 @@
-import { left, right } from '@app/shared-kernel';
+import { EventBus, left, right } from '@app/shared-kernel';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -57,6 +57,8 @@ describe('SCRUM-18: enviar un código al usuario (aceptación a través del API 
 
   beforeAll(async () => {
     const moduloUsuarios = await Test.createTestingModule({ imports: [UsuariosModule] })
+      .overrideProvider(EventBus)
+      .useValue({ publicar: jest.fn() })
       .overrideProvider(NotificadorCodigo)
       .useValue({ enviar })
       .compile();

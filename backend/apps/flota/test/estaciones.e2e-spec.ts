@@ -1,3 +1,4 @@
+import { EventBus } from '@app/shared-kernel';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -59,7 +60,10 @@ describe('/estaciones (e2e)', () => {
   };
 
   beforeAll(async () => {
-    const modulo = await Test.createTestingModule({ imports: [FlotaModule] }).compile();
+    const modulo = await Test.createTestingModule({ imports: [FlotaModule] })
+      .overrideProvider(EventBus)
+      .useValue({ publicar: jest.fn() })
+      .compile();
     app = modulo.createNestApplication();
     await app.init();
     estaciones = app.get(DataSource).getRepository(EstacionEntity);

@@ -1,3 +1,4 @@
+import { EventBus } from '@app/shared-kernel';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { createHash, randomUUID } from 'node:crypto';
@@ -27,7 +28,10 @@ describe('SCRUM-23: login de clientes a través del API Gateway', () => {
     request(gateway.getHttpServer()).post('/clientes/login').send(body);
 
   beforeAll(async () => {
-    const moduloUsuarios = await Test.createTestingModule({ imports: [UsuariosModule] }).compile();
+    const moduloUsuarios = await Test.createTestingModule({ imports: [UsuariosModule] })
+      .overrideProvider(EventBus)
+      .useValue({ publicar: jest.fn() })
+      .compile();
     usuarios = moduloUsuarios.createNestApplication();
     await usuarios.listen(0, '127.0.0.1');
 

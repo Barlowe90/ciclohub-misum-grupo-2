@@ -1,3 +1,4 @@
+import { EventBus } from '@app/shared-kernel';
 import { Rol } from '@app/auth';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -99,7 +100,10 @@ describe('POST /operarios (e2e)', () => {
       throw new Error('Estas pruebas requieren la base ciclohub de pruebas y JWT_SECRET');
     }
 
-    const modulo = await Test.createTestingModule({ imports: [UsuariosModule] }).compile();
+    const modulo = await Test.createTestingModule({ imports: [UsuariosModule] })
+      .overrideProvider(EventBus)
+      .useValue({ publicar: jest.fn() })
+      .compile();
     app = modulo.createNestApplication();
     await app.init();
 

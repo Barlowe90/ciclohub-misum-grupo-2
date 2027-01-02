@@ -22,4 +22,7 @@ export class BicicletaEntity {
 
   @Column({ name: 'fecha_alta', type: 'timestamptz' })
   fechaAlta!: Date;
+
+  @Column({ name: 'alquiler_id', type: 'uuid', nullable: true })
+  alquilerId!: string | null;
 }

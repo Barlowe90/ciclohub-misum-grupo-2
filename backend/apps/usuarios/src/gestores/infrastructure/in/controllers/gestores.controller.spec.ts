@@ -1,4 +1,4 @@
-import { left, right, TransicionInvalidaError } from '@app/shared-kernel';
+import { EventBus, left, right, TransicionInvalidaError } from '@app/shared-kernel';
 import { TipoGestor } from '../../../domain/enums/tipo-gestor';
 import { Gestor } from '../../../domain/aggregates/gestor';
 import { PoliticaUso } from '../../../domain/value-objects/politica-uso';
@@ -59,6 +59,7 @@ describe('GestoresController', () => {
         JwtAuthGuard,
         RolesGuard,
         { provide: Reloj, useValue: { ahora: () => new Date() } },
+        { provide: EventBus, useValue: { publicar: jest.fn() } },
         {
           provide: GestorRepository,
           useValue: {

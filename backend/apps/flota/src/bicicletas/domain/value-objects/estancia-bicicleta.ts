@@ -30,6 +30,14 @@ export class EstanciaBicicleta {
     return right(new EstanciaBicicleta(estacionId.trim(), Periodo.abierto(inicio)));
   }
 
+  static reconstruir(estacionId: string, periodo: Periodo): EstanciaBicicleta {
+    return new EstanciaBicicleta(estacionId, periodo);
+  }
+
+  terminar(fin: Date): EstanciaBicicleta {
+    return new EstanciaBicicleta(this.estacionId, this.periodo.cerrar(fin));
+  }
+
   estaAbierta(): boolean {
     return this.periodo.estaAbierto();
   }

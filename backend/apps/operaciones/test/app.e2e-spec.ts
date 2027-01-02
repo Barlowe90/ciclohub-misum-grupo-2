@@ -1,8 +1,10 @@
+import { EventBus } from '@app/shared-kernel';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { OperacionesModule } from './../src/operaciones.module';
 import { App } from 'supertest/types';
+import { BusEnMemoria } from './bus-en-memoria';
 
 describe('OperacionesController (e2e)', () => {
   let app: INestApplication<App>;
@@ -10,7 +12,10 @@ describe('OperacionesController (e2e)', () => {
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [OperacionesModule],
-    }).compile();
+    })
+      .overrideProvider(EventBus)
+      .useValue(new BusEnMemoria())
+      .compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();

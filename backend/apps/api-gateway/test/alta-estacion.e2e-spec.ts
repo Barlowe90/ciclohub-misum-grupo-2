@@ -1,3 +1,4 @@
+import { EventBus } from '@app/shared-kernel';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -36,7 +37,10 @@ describe('SCRUM-14: alta de estaciones (aceptación a través del API Gateway)',
   };
 
   beforeAll(async () => {
-    const moduloFlota = await Test.createTestingModule({ imports: [FlotaModule] }).compile();
+    const moduloFlota = await Test.createTestingModule({ imports: [FlotaModule] })
+      .overrideProvider(EventBus)
+      .useValue({ publicar: jest.fn() })
+      .compile();
     flota = moduloFlota.createNestApplication();
     await flota.listen(0, '127.0.0.1');
 

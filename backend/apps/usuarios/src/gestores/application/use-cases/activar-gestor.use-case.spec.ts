@@ -29,11 +29,13 @@ const pendiente = () =>
 describe('ActivarGestorUseCase', () => {
   let buscarPorId: jest.MockedFunction<GestorRepository['buscarPorId']>;
   let guardarActivacion: jest.MockedFunction<GestorRepository['guardarActivacion']>;
+  let publicar: jest.Mock;
   let casoDeUso: ActivarGestorUseCase;
 
   beforeEach(() => {
     buscarPorId = jest.fn().mockResolvedValue(pendiente());
     guardarActivacion = jest.fn().mockResolvedValue(right(undefined));
+    publicar = jest.fn();
 
     casoDeUso = new ActivarGestorUseCase(
       {
@@ -43,6 +45,7 @@ describe('ActivarGestorUseCase', () => {
         buscarPorId,
         guardarActivacion,
       },
+      { publicar },
       { ahora: () => new Date('2026-12-18T10:00:00Z') },
     );
   });
@@ -77,6 +80,22 @@ describe('ActivarGestorUseCase', () => {
       limites: null,
     });
     expect(guardarActivacion).toHaveBeenCalledTimes(1);
+  });
+
+  it('publica la activación con los límites de uso del gestor', async () => {
+    const gestor = pendiente();
+    gestor.extraerEventos();
+    buscarPorId.mockResolvedValue(gestor);
+
+    await casoDeUso.ejecutar(solicitud);
+
+    expect(publicar).toHaveBeenCalledWith([
+      expect.objectContaining({
+        nombre: 'usuarios.gestor.activado',
+        agregadoId: solicitud.gestorId,
+        politicaUso: gestor.politicaUso,
+      }),
+    ]);
   });
 
   it('conserva la identidad del gestor existente', async () => {
@@ -124,6 +143,7 @@ describe('ActivarGestorUseCase', () => {
 
     expect(resultado.isLeft()).toBe(true);
     expect(resultado.value).toBe(error);
+    expect(publicar).not.toHaveBeenCalled();
   });
 
   it('propaga los errores técnicos inesperados', async () => {

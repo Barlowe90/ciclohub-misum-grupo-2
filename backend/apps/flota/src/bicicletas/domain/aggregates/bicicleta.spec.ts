@@ -1,7 +1,9 @@
-import { PeriodoInvalidoError } from '@app/shared-kernel';
+import { Periodo, PeriodoInvalidoError } from '@app/shared-kernel';
 import { Bicicleta, DarDeAltaBicicletaDatos } from './bicicleta';
-import { BicicletaDadaDeAlta } from '../events/bicicleta.events';
+import { BicicletaNoDisponibleError } from '../errors/bicicleta.errors';
+import { BicicletaAlquilada, BicicletaDadaDeAlta } from '../events/bicicleta.events';
 import { EstadoBicicleta } from '../enums/estado-bicicleta';
+import { EstanciaBicicleta } from '../value-objects/estancia-bicicleta';
 
 describe('Bicicleta', () => {
   const fechaAlta = new Date('2026-12-28T10:00:00.000Z');
@@ -76,6 +78,69 @@ describe('Bicicleta', () => {
 
       expect(resultado.isLeft()).toBe(true);
       expect(resultado.value).toBeInstanceOf(PeriodoInvalidoError);
+    });
+  });
+
+  describe('alquilar', () => {
+    const ahora = new Date('2026-12-30T10:00:00.000Z');
+
+    it('deja la bicicleta alquilada y termina su estancia en la estación', () => {
+      const bicicleta = crearBicicleta();
+      bicicleta.extraerEventos();
+
+      const resultado = bicicleta.alquilar('alquiler-1', ahora);
+
+      expect(resultado.isRight()).toBe(true);
+      expect(bicicleta.estado).toBe(EstadoBicicleta.ALQUILADA);
+      expect(bicicleta.alquilerId).toBe('alquiler-1');
+      expect(bicicleta.estacionActualId).toBeUndefined();
+      expect(bicicleta.estancias[0].periodo.fin).toEqual(ahora);
+      expect(bicicleta.extraerEventos()).toEqual([
+        new BicicletaAlquilada('bicicleta-1', ahora, 'alquiler-1'),
+      ]);
+    });
+
+    const reconstruir = (estado: EstadoBicicleta, estancias: EstanciaBicicleta[]): Bicicleta =>
+      Bicicleta.reconstruir({
+        id: 'bicicleta-1',
+        gestorId: 'gestor-1',
+        codigo: 'BICI-001',
+        modelo: 'Bici CLeta',
+        fechaAlta,
+        estado,
+        estancias,
+      });
+
+    it('rechaza una bicicleta que no está disponible', () => {
+      const estancia = EstanciaBicicleta.reconstruir('estacion-1', Periodo.abierto(fechaAlta));
+      const bicicleta = reconstruir(EstadoBicicleta.AVERIADA, [estancia]);
+
+      const resultado = bicicleta.alquilar('alquiler-1', ahora);
+
+      expect(resultado.value).toBeInstanceOf(BicicletaNoDisponibleError);
+      expect(bicicleta.estado).toBe(EstadoBicicleta.AVERIADA);
+      expect(bicicleta.extraerEventos()).toHaveLength(0);
+    });
+
+    it('rechaza una bicicleta disponible que no está en una estación', () => {
+      const bicicleta = reconstruir(EstadoBicicleta.DISPONIBLE, []);
+
+      const resultado = bicicleta.alquilar('alquiler-1', ahora);
+
+      expect(resultado.value).toBeInstanceOf(BicicletaNoDisponibleError);
+      expect(bicicleta.estado).toBe(EstadoBicicleta.DISPONIBLE);
+      expect(bicicleta.extraerEventos()).toHaveLength(0);
+    });
+
+    it('vuelve a avisar si se repite la solicitud del mismo alquiler', () => {
+      const bicicleta = crearBicicleta();
+      bicicleta.alquilar('alquiler-1', ahora);
+      bicicleta.extraerEventos();
+
+      const resultado = bicicleta.alquilar('alquiler-1', ahora);
+
+      expect(resultado.isRight()).toBe(true);
+      expect(bicicleta.extraerEventos()).toHaveLength(1);
     });
   });
 });

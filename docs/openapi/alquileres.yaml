@@ -1,0 +1,133 @@
+openapi: 3.0.3
+
+info:
+  title: CicloHub - API de alquileres
+  version: 1.0.0
+  description: API para alquilar bicicletas. Requiere un JWT con rol CLIENTE.
+
+servers:
+  - url: http://localhost:8080/api
+    description: Entorno local
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Alquileres
+    description: Operaciones de alquiler de bicicletas
+
+paths:
+  /alquileres:
+    post:
+      tags:
+        - Alquileres
+      summary: Solicitar el alquiler de una bicicleta
+      operationId: solicitarAlquiler
+      description: El resultado se consulta en GET /alquileres/{id}.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitarAlquilerRequest'
+      responses:
+        '202':
+          description: Solicitud registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alquiler'
+              example:
+                id: 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+                bicicletaId: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                estado: SOLICITADO
+                fechaInicio: null
+                motivoRechazo: null
+        '400':
+          description: Datos inválidos
+        '401':
+          description: Token ausente, inválido o caducado
+        '403':
+          description: Usuario bloqueado o sin permiso para alquilar
+        '409':
+          description: Alquiler en curso o límites de uso superados o sin configurar
+        '502':
+          description: El microservicio de operaciones no responde
+
+  /alquileres/{id}:
+    get:
+      tags:
+        - Alquileres
+      summary: Consultar un alquiler propio
+      operationId: obtenerAlquiler
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Alquiler encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alquiler'
+              example:
+                id: 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+                bicicletaId: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+                estado: ACTIVO
+                fechaInicio: '2026-12-30T10:00:00.000Z'
+                motivoRechazo: null
+        '400':
+          description: El identificador no es un UUID
+        '401':
+          description: Token ausente, inválido o caducado
+        '403':
+          description: El usuario no tiene rol CLIENTE
+        '404':
+          description: Alquiler inexistente o de otro cliente
+        '502':
+          description: El microservicio de operaciones no responde
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    SolicitarAlquilerRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - bicicletaId
+      properties:
+        bicicletaId:
+          type: string
+          format: uuid
+          example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+
+    Alquiler:
+      type: object
+      required: [id, bicicletaId, estado, fechaInicio, motivoRechazo]
+      properties:
+        id:
+          type: string
+          format: uuid
+        bicicletaId:
+          type: string
+          format: uuid
+        estado:
+          type: string
+          enum: [SOLICITADO, ACTIVO, FINALIZADO, RECHAZADO]
+        fechaInicio:
+          type: string
+          format: date-time
+          nullable: true
+        motivoRechazo:
+          type: string
+          nullable: true
+          enum: [BICICLETA_NO_ENCONTRADA, BICICLETA_NO_DISPONIBLE, SOLICITUD_NO_ENVIADA, null]

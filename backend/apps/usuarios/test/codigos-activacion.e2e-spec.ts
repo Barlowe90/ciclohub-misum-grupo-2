@@ -1,4 +1,4 @@
-import { left, Periodo, right } from '@app/shared-kernel';
+import { EventBus, left, Periodo, right } from '@app/shared-kernel';
 import { Suscripcion } from '../src/gestores/domain/entities/suscripcion';
 import { EstadoSuscripcion } from '../src/gestores/domain/enums/estado-suscripcion';
 import { PlanSuscripcion } from '../src/gestores/domain/enums/plan-suscripcion';
@@ -82,6 +82,8 @@ describe('POST /codigos-activacion (e2e)', () => {
 
   beforeAll(async () => {
     const modulo = await Test.createTestingModule({ imports: [UsuariosModule] })
+      .overrideProvider(EventBus)
+      .useValue({ publicar: jest.fn() })
       .overrideProvider(NotificadorCodigo)
       .useValue({ enviar })
       .compile();

@@ -1,3 +1,4 @@
+import { KafkaModule } from '@app/kafka';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AdministradoresModule } from './administradores/administradores.module';
@@ -22,6 +23,7 @@ import { UsuariosService } from './usuarios.service';
         synchronize: process.env.DB_SYNCHRONIZE === 'true',
       }),
     }),
+    KafkaModule.registrar('usuarios'),
     AdministradoresModule,
     GestoresModule,
     CodigosActivacionModule,

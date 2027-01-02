@@ -70,7 +70,13 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
+      kafka:
+        image: apache/kafka:latest
+        ports:
+          - 9092:9092
     env:
+      TZ: Europe/Madrid
+      KAFKA_BROKERS: localhost:9092
       DB_HOST: localhost
       DB_USERNAME: ciclohub
       DB_PASSWORD: ciclohub

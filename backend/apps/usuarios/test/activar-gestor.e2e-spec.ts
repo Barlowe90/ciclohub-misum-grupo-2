@@ -1,3 +1,4 @@
+import { EventBus } from '@app/shared-kernel';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -23,11 +24,15 @@ describe('Activar gestor (e2e)', () => {
   let token: string;
 
   let pendiente: GestorEntity;
+  const publicar = jest.fn();
 
   beforeAll(async () => {
     const modulo = await Test.createTestingModule({
       imports: [UsuariosModule],
-    }).compile();
+    })
+      .overrideProvider(EventBus)
+      .useValue({ publicar })
+      .compile();
 
     app = modulo.createNestApplication();
     await app.init();
@@ -49,6 +54,7 @@ describe('Activar gestor (e2e)', () => {
   });
 
   beforeEach(async () => {
+    publicar.mockReset();
     pendiente = await gestores.save(
       gestores.create({
         id: randomUUID(),
@@ -96,6 +102,18 @@ describe('Activar gestor (e2e)', () => {
       estado: 'ACTIVO',
       suscripcion: { plan, estado: 'ACTIVA', fin: null },
     });
+  });
+
+  it('publica la activación con los límites de uso', async () => {
+    await activar('BASICO').expect(200);
+
+    expect(publicar).toHaveBeenCalledWith([
+      expect.objectContaining({
+        nombre: 'usuarios.gestor.activado',
+        agregadoId: pendiente.id,
+        politicaUso: { limiteDiarioMin: 60, limiteSemanalMin: 180, maxReservaMin: 30 },
+      }),
+    ]);
   });
 
   it.each([undefined, 'GOLD'])('mantiene el gestor pendiente si el plan es %s', async (plan) => {

@@ -23,6 +23,9 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["node", "jest"],
     "paths": {
+      "@app/kafka": [
+        "libs/kafka/src"
+      ],
       "@app/shared-kernel": [
         "libs/shared-kernel/src"
       ],
