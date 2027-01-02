@@ -128,4 +128,13 @@ export class DataService {
       },
     );
   }
+
+  crearBiciEnTransito(
+    data: Omit<BiciEnTransito, 'id'>,
+  ): Promise<Either<DataError, BiciEnTransito>> {
+    return this.intentar(() => this.http.post<BiciEnTransito>('/bicisEnTransito', data), {
+      tipo: 'GUARDADO_TRANSITO_FALLIDO',
+      mensaje: 'No se ha podido guardar la bicicleta en tu lista.',
+    });
+  }
 }

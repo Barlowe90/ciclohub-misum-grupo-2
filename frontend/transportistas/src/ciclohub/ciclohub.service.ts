@@ -92,6 +92,31 @@ export class CicloHubService {
     }
   }
 
+  async updateBicycle(
+    id: string,
+    changes: { estado: string; stationId: string | null },
+  ): Promise<Either<CicloHubError, Bicycle>> {
+    try {
+      const { data } = await this.http.patch<Bicycle>(
+        `/bicycles/${encodeURIComponent(id)}`,
+        changes,
+      );
+      return right(data);
+    } catch (error: unknown) {
+      const motivo = axios.isAxiosError<{ message?: string }>(error)
+        ? error.response?.data?.message
+        : undefined;
+      return left(
+        this.errorDeConsulta(error, {
+          tipo: 'ACTUALIZACION_BICICLETA_FALLIDA',
+          mensaje: motivo
+            ? `CicloHub ha rechazado la operación: ${motivo}.`
+            : 'CicloHub ha rechazado la operación.',
+        }),
+      );
+    }
+  }
+
   /** Distingue si CicloHub no responde o si responde con un error. */
   private errorDeConsulta(error: unknown, fallo: CicloHubError): CicloHubError {
     if (axios.isAxiosError(error) && !error.response) {

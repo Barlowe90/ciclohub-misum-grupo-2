@@ -81,6 +81,9 @@ app.patch("/bicycles/:id", (req, res) => {
   if (!bike) return res.status(404).json({ message: "Bicicleta no encontrada" });
 
   const { estado, stationId } = req.body ?? {};
+  if (estado === "EN_TRANSITO" && bike.estado !== "DISPONIBLE") {
+    return res.status(409).json({ message: "La bicicleta no esta disponible" });
+  }
   if (stationId) {
     const station = db.stations.find((item) => item.id === String(stationId));
     if (!station) {

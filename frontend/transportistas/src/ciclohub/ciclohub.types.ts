@@ -17,3 +17,8 @@ export interface Bicycle {
   modelo: string;
   estado: string;
 }
+
+export const BICYCLE_STATES = {
+  available: 'DISPONIBLE',
+  inTransit: 'EN_TRANSITO',
+} as const;

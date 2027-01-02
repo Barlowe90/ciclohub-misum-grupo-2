@@ -12,6 +12,10 @@ export type DataError =
       mensaje: string;
     }
   | {
+      tipo: 'GUARDADO_TRANSITO_FALLIDO';
+      mensaje: string;
+    }
+  | {
       tipo: 'GUARDADO_INSCRIPCION_FALLIDO';
       mensaje: string;
     }
